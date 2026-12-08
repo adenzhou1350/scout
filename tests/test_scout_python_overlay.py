@@ -18,7 +18,7 @@ class PackageOverlayTests(unittest.TestCase):
     def setUp(self):
         self.stage = tempfile.TemporaryDirectory()
         self.addCleanup(self.stage.cleanup)
-        self.root = Path(self.stage.name)
+        self.root = Path(self.stage.name).resolve()
         self.package = self.root/'original'
         self.package.mkdir()
         (self.package/'__init__.py').write_text('raise RuntimeError("must not import while staging")\n')

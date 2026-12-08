@@ -20,7 +20,7 @@ class OwnerNoteWriterTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.repo = "public/project"
         self.raw = f"https://raw.githubusercontent.com/{self.repo}/{'a' * 40}/src/file.py"
         self.blob = f"https://github.com/{self.repo}/blob/{'a' * 40}/src/file.py"

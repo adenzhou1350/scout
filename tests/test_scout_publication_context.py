@@ -244,7 +244,7 @@ class PublicationContextTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.repo = "public/project"
         self.source = {
             "url": f"https://raw.githubusercontent.com/{self.repo}/{'a' * 40}/src/subject.py",
@@ -947,7 +947,7 @@ class SourceOnlyPublicationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.repo = "public/project"
         self.source = {
             "url": f"https://raw.githubusercontent.com/{self.repo}/{'a' * 40}/src/subject.py"
