@@ -49,7 +49,20 @@ python SKILL_DIR/scripts/contributor.py scout observations --limit 2
 保存配置不会重启服务；`config` 里的值不一定已经应用到当前进程。
 `stop` 发出停止请求后，用 `status` 确认收尾完成。网络超时表示结果未知，先查看状态。
 
-## 两个常见问题
+## 常见问题
+
+### 前台运行转 Skill 管理
+
+直接用 `scout.py ... run` 启动的前台进程没有 Skill 的启动回执，连接后可能显示
+`ACTIVE_UNBOUND`。`bind` 只保存连接，重新绑定不会接管这个进程；仍可用
+`observations`、`job` 等只读命令查看结果。
+
+需要交给 Skill 后台管理时，先向原实例发出 `stop`，等待原终端命令退出；再确认
+`status` 为 `STOPPED`、`runner_lock` 为 `FREE`。核对连接的 `run_args` 保留原模型、
+扫描范围和预算；研究模板和模型配置路径应改为指向原文件的绝对路径，后台工作目录是队列目录。
+核对后执行 `start --resume`。如果退出状态仍未知，先继续核对，不要重复启动。
+
+### 已有连接显示 ACTIVE_UNBOUND
 
 **状态是 `ACTIVE_UNBOUND`？** 有活动实例，但当前连接无法确认它的身份。
 先核对实际 PID、unit、plan 和代码目录；不要另起一个进程。
@@ -61,7 +74,9 @@ python SKILL_DIR/scripts/contributor.py scout bind --replace --from VERIFIED_CON
 
 这不会重启 Scout；若旧连接在验证期间被其他人修改，会拒绝覆盖。
 
-**两种经验检索有什么区别？** `scout knowledge` 读取选定实例的实际经验库；
+### 两种经验检索有什么区别？
+
+`scout knowledge` 读取选定实例的实际经验库；
 `contributor.py knowledge search` 读取 Skill 自带的快照，不需要连接服务。
 
 完整参数见 [控制参考](../skill/oss-contributor/references/scout.md)。
