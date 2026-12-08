@@ -1,0 +1,26 @@
+{
+  "id": "collective-counts-before-stale-metadata-guards",
+  "title": "Trace the collective token-count producer before inventing stale peer counts",
+  "applies_when": "Reviewing vLLM MORI EPv2 _recv_rows_bound, DPMetadata.num_tokens_across_dp_cpu, or the normal coordinate_batch_across_dp producer/forward-context path.",
+  "lesson": "A local stale-count guard does not show that peer counts can independently become stale in a supported batch. At d5301a4 the normal producer fills each rank's column in a zero4-by-DP tensor, all-reduces it, synchronizes graph mode and derives padded counts; the runner passes those counts to set_forward_context and checks the redispatched local batch size. Trace that producer before fabricating inconsistent DP metadata in a consumer-only FakeOp test. The recent three-job chain lacked this producer; its stale-peer premise remains conditional rather than a demonstrated production defect.",
+  "avoid_when": "This is a source-only check, not a native AMD/MORI or distributed/whole-model qualification. skip_dp_coordination exists; bypass/capture/replay/custom contexts and actual backend receive semantics were not exhausted. A real supported producer/caller violating the bound can reopen. Do not promote this note into a global no-bug verdict, suppress distinct source leads, remove defensive checks or claim measured token savings from historical charge/reservation fields.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/model_executor/layers/fused_moe/prepare_finalize/mori_epv2.py#L126-L161",
+      "note": "Consumer derives an aligned bound from DP counts with a local stale-count capacity fallback. Source only; native dispatch cardinality not tested."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/v1/worker/dp_utils.py",
+      "note": "Complete producer uses all_reduce, synchronized graph-mode/padding decisions and an explicit skip-coordination alternative. Do not assume either branch is a native end-to-end proof."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/v1/worker/gpu_model_runner.py#L3745-L3769",
+      "note": "Normal runner obtains coordinated counts and asserts the redispatched descriptor has the agreed padded token count. No runtime execution was performed for this check."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/forward_context.py#L308-L328",
+      "note": "Fallback coordination when counts are absent, followed by DPMetadata construction. This source chain addresses the missing context, not all alternative callers."
+    }
+  ],
+  "status": "hypothesis"
+}

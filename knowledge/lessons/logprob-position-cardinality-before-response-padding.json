@@ -1,0 +1,30 @@
+{
+  "id": "logprob-position-cardinality-before-response-padding",
+  "title": "Locate logprob position loss before padding a response",
+  "applies_when": "A chat/completion formatter indexes per-token logprobs, especially an intermittent short-list error, speculative multi-position output or flat logprob representation.",
+  "lesson": "Separate outer token-position count from inner top-k alternatives. Trace per-request retained token counts, cumulative row offsets, all three logprob array row counts, LogprobsProcessor updates and final aggregation. At reported vLLM110cf9dc the scheduler slices by retained token count and the processor appends per row. Twenty-four authored valid-layout CPU controls through exact reported Python modules preserve alignment across flat/plain, three output kinds, top-k0/2 and stream intervals1/2. This supports checking the upstream boundaries first; an IndexError at the final formatter alone does not identify a correct response-layer repair. Ask for count-only witnesses and sanitized speculation/scheduler/request options before buying model-scale rare-event reproduction.",
+  "avoid_when": "The63751 intermittent fault remains unlocalized, not disproved. Controls use synthetic assembly scores, tokenizer disabled and nine reported modules over installed0f6b/Torch2.14 dependencies; they do not execute a sampler, scheduler, model, llm-d or HTTP server or qualify the complete reported image. Stop strings/races and real request flags remain open. Do not pad absent probabilities, fabricate a malformed input and label it upstream reachability, infer no bug from valid-input passes, or present this known-report follow-up as novel discovery or selector efficacy. Original accounting was INCONCLUSIVE because parameter IDs were omitted; separate exact-JUnit reconciliation retained that failure and reran no target command.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/110cf9dc1290e65cae99653333220f660b822a82/vllm/v1/core/sched/scheduler.py",
+      "note": "Per-request logprobs slicing uses req_index and len(new_token_ids). Static source, not proof that upstream buffers and offsets are correct."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/110cf9dc1290e65cae99653333220f660b822a82/vllm/v1/engine/logprobs.py",
+      "note": "The real update consumes token IDs, scores and rank rows; absent chunks can leave cumulative counts short. A logprobs position is distinct from its top-k entries."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/110cf9dc1290e65cae99653333220f660b822a82/vllm/entrypoints/openai/chat_completion/serving.py",
+      "note": "Exact caller-path anchor for advisory retrieval, not an executed API claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/110cf9dc1290e65cae99653333220f660b822a82/vllm/entrypoints/openai/completion/serving.py",
+      "note": "The report names both formatters. Shared symptoms do not isolate the same producer mechanism."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63751#issuecomment-6417602185",
+      "note": "Public scoped feedback and count-only diagnostic request. Retained source/test/results, original accounting failure and all24 independent reconciliation identities: docs/reproductions/logprobs-position-cardinality/."
+    }
+  ],
+  "status": "validated"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "reconcile-generated-source-sets",
+  "title": "Reconcile generated source sets before publishing a reused build directory",
+  "applies_when": "A code generator writes shape- or architecture-specific source files into a directory reused by later runs, and a build or JIT staging step consumes the directory contents.",
+  "lesson": "Overwriting today's filenames does not remove yesterday's generated files. Compare the owned generated filenames with the current expected set, remove only obsolete owned files, then test both direct regeneration and the actual staging or publish path. Preserve unrelated files and verify that a removed shape's source cannot enter the next build blob.",
+  "avoid_when": "Do not delete a shared or concurrently used output directory, treat similarly named variants as interchangeable, or infer kernel correctness or speed from a source-list test. Fresh immutable output roots may not need reconciliation.",
+  "evidence": [
+    {
+      "url": "https://github.com/ROCm/aiter/pull/5936",
+      "note": "The MXFP4 MoE auxiliary generator fix and CPU regression tests demonstrate stale .cu removal through direct regeneration and Aiter's JIT staging/publish path. Maintainer yzhou103 approved and merged PR5936 on 2026-10-15; the merge page reported 50 checks passed. This establishes upstream acceptance, not an author-run HIP build, AMD GPU correctness or performance."
+    },
+    {
+      "url": "https://github.com/ROCm/aiter/commit/2ae524697f8640dbb1305014458d4ac4df2928d5",
+      "note": "Immutable upstream merge identity for the accepted generated-source cleanup. Retain the original CPU validation scope; acceptance does not broaden it into kernel or whole-workload speed evidence."
+    }
+  ],
+  "status": "validated"
+}

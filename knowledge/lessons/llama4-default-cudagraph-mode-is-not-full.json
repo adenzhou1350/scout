@@ -1,0 +1,22 @@
+{
+  "id": "llama4-default-cudagraph-mode-is-not-full",
+  "title": "Verify Llama4 graph negotiation before requiring FULL coverage",
+  "applies_when": "Planning a vLLM Llama4 or ChunkedLocalAttention native experiment, especially when a configured FULL_AND_PIECEWISE mode or a capture counter is being treated as proof of FULL replay.",
+  "lesson": "Trace the actual attention builder capability and graph-mode negotiation before freezing the expected mode. In pinned e0d00e4, ChunkedLocalAttention returns AttentionCGSupport.NEVER; default VLLM_COMPILE with attention splitting deliberately selects PIECEWISE. An owner full-engine BF16 repair comparison completed three captures and actual PIECEWISE execution, but its first private test incorrectly required FULL. Preserve that expectation failure; it is not a candidate numerical failure or a new upstream bug. A versioned source-reviewed test then confirmed normal-worker eager versus negotiated-default output agreement: both prompts have identical four-step tokens; all 512 vocabulary logprobs have max absolute difference 0.007788 under the unchanged 0.05 limit. Existing engine telemetry, source hash and native capture counter were observed without replacing kernels or graph methods. Read docs/reproductions/bf16-router-weight-admission/llama4-model-20261101/full-engine-default-result.json before repeating this setup.",
+  "avoid_when": "Do not weaken a test that genuinely requires a supported FULL path. The observed runtime policy is scoped to this exact model/backend/source, BF16 TP1 on B300/SM103 and a seeded untrained 9.3 MB real-constructor checkpoint. It does not qualify FULL graphs, trained accuracy, other parallel modes or performance. A capture counter alone does not establish actual replay or output correctness. All three guarded command wall costs, including the wrong-expectation run, are retained; they are not device-busy GPU time or prospective Scout-policy savings. No production fix or public comment is justified by this expected negotiation.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/e0d00e4b8eb0c89ec30921d0695cfdd409e9c211/vllm/model_executor/layers/attention/chunked_local_attention.py",
+      "note": "Pinned builder get_cudagraph_support returns NEVER. Public source proves the capability contract, not an execution result; actual private experiment receipts retain source and package identities."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/e0d00e4b8eb0c89ec30921d0695cfdd409e9c211/vllm/config/compilation.py",
+      "note": "Graph negotiation changes FULL decode with NEVER attention support to PIECEWISE when the compiled graph splits attention. The first FULL assertion was an owner expectation error; no model/backend override was used to manufacture FULL."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/e0d00e4b8eb0c89ec30921d0695cfdd409e9c211/vllm/v1/worker/gpu/model_runner.py",
+      "note": "Real-batch telemetry records the dispatched runtime mode, distinguishing actual PIECEWISE steps from startup configuration or capture-only evidence. Default and eager used the same repaired package and checkpoint; this is not original-versus-fixed performance."
+    }
+  ],
+  "status": "counterexample"
+}

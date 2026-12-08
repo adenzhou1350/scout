@@ -1,0 +1,23 @@
+{
+  "objective": "Investigate supported cross-version typing contracts with reusable original native tests. Suggestions are unvalidated and grant no execution or publication authority.",
+  "queue_target": 4,
+  "context_workers": 2,
+  "source_windows": 4,
+  "refill_batch": 1,
+  "repos": [
+    {
+      "repo": "python/typing_extensions",
+      "ref": "main",
+      "source_prefixes": ["src/typing_extensions.py"],
+      "source_windows": 4,
+      "source_start_lines": {
+        "src/typing_extensions.py": [1165, 1560, 3760, 4250]
+      },
+      "issue_intake": false,
+      "source_change_windows": true,
+      "followup_import_context": true,
+      "followup_code_search": true,
+      "question": "Review one supported public typing contract and its actual version branch. Match standard-library delegation, complete callers and original tests before alleging a bug; intentional backport/version differences are not defects. At cfde842014f0e05e2a09bf58fd9e2e4a20a9fdff, the complete unchanged original unittest module ran on Linux3.12 (579 run,11 skipped) and Linux3.14/Windows3.14 (577 run,17 skipped each), with no failures/errors. These historical parent counts include skips and do not prove another revision, all Python versions or a proposed repair. Reuse genuine source and src/_typed_dict_test_helper.py; prove import origin, retain all original assertions/version skips, and use independent supported-call controls for any new hypothesis. Existing explicit cpu/cpu-py314 sandbox profiles and owner-only Windows capture are available only after exact payload preflight; model output cannot choose authority. Read fresh author-owned work and project contribution rules before a repair or public action; publication requires the PSF Contributor Agreement. No source extraction/fake typing module, host install, network credential, GPU/service control, publication or policy authority is granted. Current research admission v20 stopped on unknown exposure; this operational source work is not a fresh prospective sample or evidence of model efficacy. Abstain when the supported contract or version cannot be established."
+    }
+  ]
+}

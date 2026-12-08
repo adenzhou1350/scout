@@ -1,0 +1,30 @@
+{
+  "id": "schema-numeric-types-form-subsets",
+  "title": "Preserve JSON Schema numeric subtyping when combining type constraints",
+  "applies_when": "A tool parser or schema-to-type inference combines type, enum, const, anyOf or allOf using Python/Rust numeric type labels.",
+  "lesson": "JSON Schema number includes integer, and 1 and 1.0 represent the same value. A flat set intersection can lose that relation: number|string intersected with enum[1,x] incorrectly becomes string-only, retaining raw text 1 as a string outside the enum. Compare the actual converted value with an independent validator and a healthy equivalent numeric representation. Trace the consumer before calling this a serving failure. Existing vLLM PR64518 owns the repair; contribute a scoped counterexample rather than a competing patch.",
+  "avoid_when": "The author repaired the reported intersection in head1956da39: the same eight component assertions now pass, while old6647ada2 retains three failures. Do not repeat this as an outstanding defect. Use the actual Muse _decode_value callback, which retains raw non-JSON text; plain json.loads falsely raised on the healthy string x after the repair. That owner adapter failure remains separate from target results. Type inference is not complete schema validation: bounds, oneOf exclusivity, references and dialects need separate treatment. Do not equate Python float labels with nonintegral JSON values. These exact standalone-module/extracted-helper/real-validator checks are not complete parser/HTTP, Rust, model or upstream tests. This case was owner-exposed, not prospectively enrolled; no discovery/cost benefit is established.",
+  "evidence": [
+    {
+      "url": "https://json-schema.org/understanding-json-schema/reference/numeric#number",
+      "note": "Official numeric reference: number admits integers and floating-point numbers; 1 and 1.0 denote the same JSON Schema value. Protocol semantics, not target execution."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6647ada2e7ccc5457c20b45802d5906c7704f545/vllm/tool_parsers/schema_types.py",
+      "note": "Exact PR-head resolver intersects declared number|string with enum-derived integer|string before its later numeric conversion adjustment. A raw type-label intersection can discard valid integers."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64518#issuecomment-6498967882",
+      "note": "Original independent offline CPU controls: five pass, three fail (direct/allOf/anyOf numeric-enum intersection). Original helper components decode integer1; that head retained string1, rejected by Draft202012Validator. Comment published/read back; the then-pending repair was subsequently checked at1956da39 below."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/1956da397819fa381a87cc03f6079bdf9955ca07/vllm/tool_parsers/schema_types.py",
+      "note": "Author adds _intersect preserving integer/number subtyping. Raw blob98efcb22b849b1d21df36a16484db3b4de4ce9a5, SHA256 c3d83e1730f727ac81c6935793054dd134095406e4f912e2ebf37d69ea33bc1a. Independent paired component check uses the real unchanged Muse decoder: old head5 pass/3 fail, this head8 pass. Initial plain-json.loads adapter error is retained; it was not a target regression. No full parser/official-suite claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64518#issuecomment-6500847988",
+      "note": "Read-back-confirmed independent repair feedback on the existing author's PR; no competing PR. See docs/reproductions/schema-numeric-peer-repair for exact source/result identities and limits."
+    }
+  ],
+  "status": "counterexample"
+}

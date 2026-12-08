@@ -1,0 +1,38 @@
+{
+  "id": "prequantized-layout-and-logical-shape",
+  "title": "Trace logical shape and scale layout across prequantized activation boundaries",
+  "applies_when": "A fused producer hands QuantizedActivation to a quantized linear or distributed GEMM, or a proposed repair infers a bug from packed tensor dimensions, a Tensor-only helper or an incomplete QuantKey.",
+  "lesson": "Trace the eligible producer, selected consumer, logical shape, scale layout and real dispatch together. At vLLM5689c279, MiniMax-M3's row-parallel helper reads orig_shape for QuantizedActivation and dispatches apply directly; its Tensor-only should_run helper is not this caller. The dense MLP's fused GEMM1 producer returns F8_128x4-swizzled scales under its kernel/key/alignment admission, and GEMM-RS consumes that convention. The separate norm producer is not a replacement for tracing the dense-GEMM1 path. QuantKey intentionally omits some layout/padding properties, so a documented TODO alone does not establish a reachable defect. One unmodified official FlashInfer CUTLASS MXFP8 parameter passed natively on2 B300 GPUs with Torch2.14/current Python source and separately bound unchanged b8 native assets. It exercises both RS/AR, prequantized input, alternating shapes, padding and output lifetime; graph replay in this test uses ordinary tensor input. See docs/reproductions/mxfp8-gemm-rs-activation-contract/ for preparation failures, identities and reproduction. A later synthetic actual-layer follow-on retained two failures: first a missing loader dtype context, then divergence from a BF16-staged reference. BF16 tensors/model_config alone do not set LinearBase.params_dtype; BaseModelLoader constructs under set_default_torch_dtype. The producer explicitly omits a BF16 intermediate. A post-hoc one-rank diagnostic matched FP32-quantized data and valid scales byte-for-byte for one prescribed input; it neither rescored the failed TP2 comparison nor proved model accuracy. Persist each oracle before the next assertion: empty completed-case lists do not mean no native execution. See the same reproduction directory producer-followon.md.",
+  "avoid_when": "The original consumer test alone does not validate a fused producer. The later one-input FP32 producer diagnostic does not qualify the complete TP2 layer, pretrained accuracy, every layout/backend, BF16/CuTeDSL test parameters, fused norm, prequantized graph inputs, full current-main binaries, performance or paper efficacy. Matching a mathematically more precise reference does not prove pretrained quality or erase observed BF16-route differences. A matching key is not proof of an arbitrary caller's layout. Do not bypass admission, ignore construction metadata, weaken failed thresholds or treat the diagnostic's pytest success as a passed full-chain gate. Preserve source/runtime identity and NVLink multicast requirements; PCIe-only/SM120 hardware is not equivalent. Reopen for an eligible contract violation or real-model regression, not another unchanged passing test.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5689c2790c911a55c75825aac5166305df0b591d/vllm/model_executor/layers/fusion/quant_activation.py",
+      "note": "Logical metadata and key validation are explicit; scale layout/padding conventions remain a documented contract limitation, not a proved defect."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5689c2790c911a55c75825aac5166305df0b591d/vllm/model_executor/kernels/linear/cute_dsl/gemm_rs_ar.py",
+      "note": "Selected consumer validates the quantization key and uses supplied scales; same native test exercises its prequantized apply path. Caller reachability and producer execution remain separate."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5689c2790c911a55c75825aac5166305df0b591d/vllm/models/minimax_m3/nvidia/model.py",
+      "note": "Actual row-parallel caller selects orig_shape and apply; dense MLP may call fused GEMM1. Source reachability inspection only, not a whole-model execution."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5689c2790c911a55c75825aac5166305df0b591d/vllm/models/minimax_m3/nvidia/ops/dense_gemm1_mxfp8.py",
+      "note": "Fusion admission, logical output shape and F8_128x4-swizzled scale producer were inspected, not natively executed by the selected consumer test."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5689c2790c911a55c75825aac5166305df0b591d/tests/kernels/test_gemm_rs_ar.py",
+      "note": "Independent original flashinfer_cutlass parameter:1 passed/0 skipped on2 B300 GPUs. Preserved thresholds/shapes/reference; full source/assets unchanged after execution. The graph input is not QuantizedActivation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5689c2790c911a55c75825aac5166305df0b591d/vllm/model_executor/model_loader/base_loader.py",
+      "note": "Real loader uses the model dtype context when constructing layers. A missing context caused an owned synthetic fixture to request unsupported FP32 MXFP8 output; original failure and costs are retained."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5689c2790c911a55c75825aac5166305df0b591d/vllm/model_executor/kernels/linear/mxfp8/flashinfer.py",
+      "note": "Prequantized input uses its original dtype while plain input uses layer.params_dtype. The latter defaults from Torch during construction. Compare matching construction and precision contracts before claiming a backend defect."
+    }
+  ],
+  "status": "counterexample"
+}

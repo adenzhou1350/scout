@@ -1,0 +1,18 @@
+{
+  "id": "session-default-and-environment-precedence",
+  "title": "Trace per-call, session and environment settings before repairing precedence",
+  "applies_when": "Requests Session.verify, REQUESTS_CA_BUNDLE/CURL_CA_BUNDLE or trust_env behavior appears to contradict a caller's session-level default; a proposed repair assumes a stored attribute is already the final request configuration.",
+  "lesson": "Trace the ordinary request through merge_environment_settings and merge_setting, then observe both selected settings and the actual transport. In Requests3c7baaa/2.34.2, an environment CA path is selected for a None/True per-call verify value before session defaults merge; it can override session.verify=False or a session CA path. Explicit per-call False/a CA path and trust_env=False take different routes. A post-prediction real localhost HTTPS matrix used fresh synthetic server/other certificates: seven settings/transport outcomes passed, including trusted verified200 controls and deliberately untrusted-CA SSL errors. This corroborated known report3829 without mocking the network or modifying Requests. Read current maintainer intent and existing author work before proposing a precedence change: an acknowledged surprising behavior can have a deliberate compatibility constraint, so a native witness does not by itself justify another PR.",
+  "avoid_when": "Do not infer all TLS, proxy, CA or security semantics from this one synthetic matrix, or generalize the verify=False fail-closed explanation to every trust-policy combination. Historical comments about Requests3 do not qualify its current implementation. The model arms had source inference only; the later owner HTTPS witness cannot be credited as evidence they acquired. Original report used an external badssl URL and caller CA file; the offline fixed rule retained it as unavailable, not a successful run of a substituted reproducer. REST listed13 accessible comments against metadata14; the discrepancy was disclosed, not silently declared irrelevant. PRs5816/6696/5922 already own related work; no competing patch or public message was made. Advice availability is not model consumption or improved contribution yield/cost.",
+  "evidence": [
+    {
+      "url": "https://github.com/psf/requests/blob/3c7baaa05ab4aa49cc819ce3a819d260de19c157/src/requests/sessions.py",
+      "note": "Complete current Session source selects environment CA in merge_environment_settings before merging session defaults. Normal installed2.34.2 package matched raw Git bytes. Separate native real-HTTPS cases distinguish inherited session values, explicit per-request values and trust_env; no requirement bypass, target edits, author-patch or whole-project qualification."
+    },
+    {
+      "url": "https://github.com/psf/requests/issues/3829#issuecomment-274807015",
+      "note": "Maintainer described environment precedence and deferred changing legacy behavior for compatibility. This public historical explanation is contribution context, not a tested Requests3 result or authority to claim every configuration is secure."
+    }
+  ],
+  "status": "validated"
+}

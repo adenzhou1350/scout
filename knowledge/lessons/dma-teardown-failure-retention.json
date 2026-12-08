@@ -1,0 +1,38 @@
+{
+  "id": "dma-teardown-failure-retention",
+  "title": "Failed RDMA teardown does not authorize freeing DMA buffers",
+  "applies_when": "A native-resource leak or in-flight DMA hypothesis relies on a partial-construction early return, a transport close method, or cleanup after QP destruction or memory-region deregistration fails. Trace the owning factory, caller drain, destructor, retirement/retry path and buffer dependencies.",
+  "lesson": "Distinguish acquisition failure from release failure. Mooncake's FIFO/SIEVE factories hold the new endpoint in a local shared_ptr and return nullptr on construct failure before publishing it; the destructor visits partially created non-null QPs and deletes work-depth state after successful teardown. An early return inside construct alone therefore does not establish a factory-path leak. A failed release is different: a device reference may remain alive. Before freeing backing memory, establish successful deregistration or documented quiescence. closeNotification preserves failed QP/MR handles and returns before buffer reset; the destructor explicitly retains DMA buffers on teardown failure. finishDestroy waits for outstanding work and bounds teardown retries. Destroying independent ordinary QPs does not justify freeing their dependent state or notification buffers after failure. Inspect the owner before proposing rollback; test successful release, failed dependency release and a later successful retry separately. Likewise, vLLM's P2P manager calls wait-cancel and poll for up to three seconds before transport close, then deliberately forces immediate cancellation on timeout. Reading NixlTransport.close alone misses that caller drain. Check the exact backend/version, timeout branch and surviving buffer lifetime before changing the policy; a bounded drain is neither absent synchronization nor proof of safe forced teardown.",
+  "avoid_when": "This is source evidence only: no native RDMA failure-injection result, hardware quiescence or general leak-free claim. A caller retaining or directly retrying a partially constructed object requires separate analysis; the factory result does not cover it. finishDestroy can give up after bounded retries and log a possible leak. Reclaiming an independent resource may be safe after proving its lifetime; send-MR failure alone does not prove recv-MR deregistration must be skipped. Reopen with a supported path, resource dependency and safe reclaim guarantee. A mock observing another cleanup call does not establish hardware quiescence. Mocked NIXL unit tests cannot establish that deregistration or agent destruction stops residual DMA after the shutdown timeout. Do not replace a deliberate shutdown bound with an indefinite wait without a supported liveness contract; neither timeout safety nor a defect is established here.",
+  "evidence": [
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/559f83cb73eb870d208a8d4f333b1a24ee992f26/mooncake-transfer-engine/src/transport/rdma_transport/rdma_endpoint.cpp#L110-L126",
+      "note": "The destructor deliberately releases owning smart pointers without deleting the DMA buffers after deconstructLocked fails; it documents the safety boundary. Source inspection only."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/559f83cb73eb870d208a8d4f333b1a24ee992f26/mooncake-transfer-engine/src/transport/rdma_transport/rdma_endpoint.cpp#L309-L376",
+      "note": "Outstanding-work checks precede teardown; failures retry up to a bound, then log a possible resource leak and retire. Not every provider failure is recoverable."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/559f83cb73eb870d208a8d4f333b1a24ee992f26/mooncake-transfer-engine/src/transport/rdma_transport/rdma_endpoint.cpp#L621-L641",
+      "note": "Notification teardown clears successful handles but returns on failed QP destruction or MR deregistration before resetting backing buffers."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/559f83cb73eb870d208a8d4f333b1a24ee992f26/mooncake-transfer-engine/src/transport/rdma_transport/endpoint_store.cpp#L62-L75",
+      "note": "FIFO local shared_ptr owns the endpoint during construct and unwinds on failure before map insertion. SIEVE has the same sequence at lines 240-253. Source ownership, not a verbs resource-count experiment."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/559f83cb73eb870d208a8d4f333b1a24ee992f26/mooncake-transfer-engine/src/transport/rdma_transport/rdma_endpoint.cpp#L219-L268",
+      "note": "Partial qp_list entries are null-skipped; successful destroys clear handles. Work-depth state is deleted only after all QP destroys succeed. Construction failure and destruction failure are distinct."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/2cea893821861c1007b3c7f1da44f9774bb0c18c/vllm/v1/kv_offload/tiering/p2p/manager.py#L1074-L1127",
+      "note": "shutdown drains before session/control/data close. The best-effort loop uses the three-second constant at line 67, then deliberately forces immediate cancellation; source evidence does not prove residual DMA quiescence."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/2cea893821861c1007b3c7f1da44f9774bb0c18c/vllm/v1/kv_offload/tiering/p2p/data/nixl.py#L574-L590",
+      "note": "Transport close releases handles and deregisters memory before dropping the agent. Interpret this with the manager's drain and the actual native backend/version, not as a standalone proof of a missing wait or unsafe buffer reuse."
+    }
+  ],
+  "status": "counterexample"
+}

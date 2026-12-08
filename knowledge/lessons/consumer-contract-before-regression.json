@@ -1,0 +1,98 @@
+{
+  "id": "consumer-contract-before-regression",
+  "title": "Establish the consumer contract before writing a failing regression",
+  "applies_when": "Checking mrope_num_dims, thinker get_text_config, or formatting, validation, shape, mode, backend/resource claims from partial producer/consumer source.",
+  "lesson": "Trace allocation, transformations, guards and consumers before a regression. Later assignments can overwrite values. For Python walrus assignments, a clipped branch cannot establish absence of a prior binding. Separate instance/host labels and request/token counts. Restrictive flags can fall through permissive branches: test both values via the actual constructor keyword (fsspec same_scheme, not internal same_schema), retaining opt-ins and healthy relative/absolute forms. Intersect fallback triggers with launch constraints before huge reproductions. Invented metadata or accepted shape/dtype does not prove a reachable empty/sentinel path. Exercise the real subtype getter: generic base fixtures can lose nested routing. Missing validation or changed assertions do not prove backend support. Require a supported caller and native failure before environment repair/publication.",
+  "avoid_when": "Reachable malformed inputs can be defects. Rank-zero scalars have one element. Valid fragment readers can precede a full-tensor overflow check on stale scratch: reproduce through a real prior operation and finite training step, not arbitrary poisoning. Callback stand-ins must preserve transformations: RoPE+SDPA may return BHSD from BSHD unlike plain SDPA. Error wording may have a contract. Source/extracted checks refute only a specific claim, not native/GPU/general correctness. Metadata-only section stresses are not checkpoint/kernel witnesses. External or dynamic callers may remain unobserved.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/pull/2362",
+      "note": "dd2dfcb guards strict-listing fallthrough in both clients: old8 fail/8 pass, fixed Linux205 pass, Windows204 pass/1 skip. Ready, not merge/full-project CI/TLS-server/browser qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/31f173d26d93d3e268c541b624969ffc35829c49/vllm/transformers_utils/config.py#L756-L772",
+      "note": "Exact-helper CPU controls with real Transformers5.19 Qwen2.5/Qwen3 Omni getters return four for controlled four-section metadata. Not a published four-axis checkpoint/full-vLLM/kernel witness; other custom thinkers remain open."
+    },
+    {
+      "url": "https://github.com/huggingface/transformers/blob/c4c4605f961877852b89b97478536bb3a26b6fd1/src/transformers/models/qwen2_5_omni/configuration_qwen2_5_omni.py#L641-L653",
+      "note": "Qwen2_5OmniConfig routes get_text_config through thinker; preserve it. Source only, not inference/all-Omni coverage."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/11bfd868ac36c0d5c7089c3f1a65ed575feb5540/python/sglang/srt/layers/attention/attention_registry.py#L388-L567",
+      "note": "Enclosing if cfg := mambaish_config(...) binds cfg before hybrid reads; fallback rebinds it. Extracted-function/stub checks are not GPU execution or supported-model integration."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/8c9030ce3f58eec16ad3b9912d37480d34d6de52/python/sglang/srt/mem_cache/host_memory.py#L128-L137",
+      "note": "Without the explicit SGLANG_HICACHE_HOST_MEMORY_BYTES override, min(host available, cgroup headroom) caps the result despite a v1 unlimited sentinel. Static invariant only."
+    },
+    {
+      "url": "https://github.com/deepspeedai/DeepSpeed/pull/8728",
+      "note": "Native DP2 NaN-to-finite: old failures,4 B300 passes (BF16/FP16 masters, FP32 controls). Review/CI/convergence/performance unproven."
+    },
+    {
+      "url": "https://github.com/deepspeedai/DeepSpeed/blob/c687df79653459d08c0c6fada6d124971d966662/deepspeed/runtime/zero/stage_1_and_2.py#L1081-L1106",
+      "note": "Restore updates an owned scratch fragment then clones a full view. Trace full-gradient overflow/reset, not fragment readers alone."
+    },
+    {
+      "url": "https://github.com/NVIDIA/Megatron-LM/blob/05fb87bcd050e83ec89c13937df9a59041f168e5/megatron/core/distributed/fsdp/src/megatron_fsdp/utils.py#L655-L662",
+      "note": "Expert registration overwrites matching dense meshes; unmatched dimensions alone do not prove failure."
+    },
+    {
+      "url": "https://github.com/NVIDIA/Megatron-LM/blob/05fb87bcd050e83ec89c13937df9a59041f168e5/megatron/core/distributed/fsdp/mcore_fsdp_adapter.py#L470-L497",
+      "note": "Adapter dense/expert dimension names match; a mismatched-mesh regression needs another caller."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/blob/240de7a90bd43d663e3eb93429bf47559b50fd5b/flashinfer/msa_ops/_blackwell_sm100_reverse_plan.py#L253",
+      "note": "All-invalid q2k can divide by zero, but shipped builders require full edges/fixed geometry. Relaxed assertions do not add support."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/blob/36ad74addfa1260f8f368d650ade47c856fa90e1/flashinfer/comm/trtllm_ar.py#L879",
+      "note": "Small-token guard precedes >2046 MiB fallback; ordering alone is not a failure."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/blob/36ad74addfa1260f8f368d650ade47c856fa90e1/include/flashinfer/comm/trtllm_allreduce_fusion.cuh#L1685",
+      "note": "16-byte access/8-block/1024-thread limits bound ranks2/4/8/16, token_num<=world_size to32 MiB. Refutes fallback-hang, not collective correctness."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/a9c97c9f6973c03e778d1fe1e63a6b9f58a55012/python/sglang/srt/arg_groups/fields/exec_.py#L428",
+      "note": "CLI choices reach argparse; plugins are permitted. CUSTOM fallback alone does not prove typo acceptance; programmatic callers are separate."
+    },
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc6763.html#section-4.1.1",
+      "note": "DNS-SD instance labels permit non-control punctuation and at most 63 octets; protocol fact, not an application measurement."
+    },
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc6763.html#section-4.1.3",
+      "note": "The standard distinguishes service instance labels from hostnames and their restrictions."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/8c9040c624d932f665e33f506781c5badee18afa/src/infra/widearea-dns.ts",
+      "note": "Shared host/instance normalizer: trailing instance hyphen alone does not prove an invalid zone. Overrides/resolvers separate."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/53225fadf40428149315d43f53b6df80d12957e0/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py#L884",
+      "note": "Capture metadata_rows=num_tokens; replay sequence_lengths.numel(). Refutes request-count capture sizing, not GPU correctness."
+    },
+    {
+      "url": "https://github.com/ROCm/aiter/blob/49c6fdd4558a45b2cd34e713b74d0280a2a61c88/csrc/opus_gemm/opus_gemm_common.py#L843",
+      "note": "Comment excludes B_K=128; registered ids 1400-1404/6400-6404 use B_K=64. Their removal is not justified by that comment."
+    },
+    {
+      "url": "https://github.com/ROCm/aiter/blob/49c6fdd4558a45b2cd34e713b74d0280a2a61c88/csrc/opus_gemm/opus_gemm_pipeline_a16w16_mono_tile_gfx950.cuh",
+      "note": "Padded A/B sizes: registered B_K=64 needs 66-148.5 KiB (<160); excluded B_K=128 needs 165/231. Source arithmetic, not HIP/GPU execution."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/4dfc0ac131274e6fc4599345d33863e949e52947/python/sglang/srt/layers/attention/deepseek_v4_backend_hip_radix.py#L1206",
+      "note": "Raw-verify leaves extend_seq_lens=None; minimum allocates before clamp_min_. Fabricated metadata does not prove corruption; other setters unverified. Tensor.to need not copy."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/a9c97c9f6973c03e778d1fe1e63a6b9f58a55012/python/sglang/srt/layers/radix_linear_attention.py#L78",
+      "note": "Constructor assigns lower_bound. Later getattr/direct reads do not prove absence; fabricated objects are not supported callers."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/d26b6a5a9c4752e2ad0309df66eaca2f33816d68/python/sglang/srt/mem_cache/prefill_budget.py#L343-L375",
+      "note": "Base prepare_load_back returns True; shared-SWA computes/reclaims without debit; reserve debits after admission. Read overrides. Reclaim/eviction/GPU correctness separate."
+    }
+  ],
+  "status": "counterexample"
+}

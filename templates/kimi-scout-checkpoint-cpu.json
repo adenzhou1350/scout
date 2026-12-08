@@ -1,0 +1,26 @@
+{
+  "objective": "Investigate supported local-checkpoint loading contracts with exact-source native controls; output remains unvalidated and grants no execution authority.",
+  "queue_target": 4,
+  "context_workers": 2,
+  "source_windows": 2,
+  "refill_batch": 1,
+  "repos": [
+    {
+      "repo": "vllm-project/vllm",
+      "ref": "main",
+      "source_prefixes": [
+        "vllm/model_executor/model_loader/default_loader.py",
+        "vllm/model_executor/model_loader/weight_utils.py"
+      ],
+      "source_start_lines": {
+        "vllm/model_executor/model_loader/default_loader.py": [147, 265],
+        "vllm/model_executor/model_loader/weight_utils.py": [1095, 1459]
+      },
+      "followup_import_context": true,
+      "followup_code_search": true,
+      "source_change_windows": true,
+      "issue_intake": false,
+      "question": "Review one supported local checkpoint-format, shard discovery or real-file loading contract through complete producer/caller definitions and native tests. Keep ordinary Torch/NumPy/safetensors reads distinct from optional streamer/native/model paths. Existing CPU and synthetic Qwen generation witnesses are scoped to their exact source/runtime: they do not qualify current main or a new repair. Consult source-scoped owner knowledge first: Ningke-Li owns reports64696/64704, and devtyagi3909 owns PR64716. Do not repeat their known stale-cache/head-tying mechanisms or open competing repairs. Seek a distinct reachable counterexample or useful evidence for an author's changed head. Respect cache/source identity, unchanged-source and absent/missing-weight controls; metadata is not cryptographic content identity. Source positions are historical hints and can drift. Missing context or an unsupported backend is not a defect. No model output grants execution, package installation, networking, GPU, service control, publication or policy authority. Follow vLLM human review, contribution rules and current open-PR limits before public work. These operational source reads are not fresh scientific samples or model-efficacy evidence."
+    }
+  ]
+}

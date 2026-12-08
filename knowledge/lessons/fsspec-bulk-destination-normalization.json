@@ -1,0 +1,18 @@
+{
+  "id": "fsspec-bulk-destination-normalization",
+  "title": "fsspec: compare scalar and paired-list destination normalization",
+  "applies_when": "Auditing AsyncFileSystem get, paired-list local destinations, bare filenames, or a directory-preparation error before a transfer.",
+  "lesson": "Trace both the scalar and paired-list branches. A shortcut may bypass make_path_posix before shared directory preparation. For a bare filename, dirname is empty: os.makedirs('') fails before the real HTTP request. Compare str and Path basename lists with nested/absolute lists, scalar destinations and a real synchronous backend; inspect actual file bytes. A wrapper overriding bulk methods does not test the base async implementation. Keep the complete relevant function across line-window boundaries when resolving this hypothesis.",
+  "avoid_when": "This does not establish unequal-list rejection policy, a containment bypass, all-backend correctness or that larger evidence windows improve cost/yield. One logical transfer can issue metadata and data requests; request count alone is not file count. PR2376 merged2026-10-27 atf4fd0f24 after11 observed hosted checks passed on final headcd641607. Earlier native/emulator results remain prior-head evidence, not an independent final-head native rerun. Unequal-list policy and other failures remain separate; merge does not make the whole file bug-free. Native tests against owned loopback HTTP are not live cloud validation. Retain owner-harness/plugin failures separately from target regressions.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/pull/2376",
+      "note": "At fb355c4, original Windows/Linux regressions give2 basename failures/2 nested controls passing. One-line current-directory fallback: Windows HTTP+async170 pass/2 skip; Linux full HTTP130 pass. Warnings disclosed; exact Ruff0.14.3/codespell2.4.0 pass. Missing test plugin and a spawn-unsafe owner runner were repaired only in fresh test closures; not evidence-selector efficacy."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/f4fd0f240eb86b5b66adc425f6c2655d839764a4/fsspec/asyn.py",
+      "note": "Merged production source SHA2564d0e32e4... equals the final PR headcd641607 blob. Changelog and test file also match final head/merge tree. Maintainer martindurant merged PR2376; all11 observed checks on that head completed successfully, including downstream/s3fs/gcsfs/Windows. This is current delivery/hosted-CI evidence, not old native receipts relabeled onto the final revision or policy efficacy."
+    }
+  ],
+  "status": "validated"
+}

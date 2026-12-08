@@ -1,0 +1,22 @@
+{
+  "id": "issue-number-search-does-not-establish-novelty",
+  "title": "A fresh report can already have a fix that never cites its number",
+  "applies_when": "A Scout lead looks novel because a new issue has no linked PR or explicit-number search hits, especially with long backend/class names.",
+  "lesson": "For vLLM63597, broader mechanism retrieval found existing61891/52637 after the report-number lookup returned no PR. Exact pinned CPU loader/parameter/preprocess controls confirmed unwanted symmetric qzeros, and replaying existing61891 passed four component tests while the original failed only symmetric forwarding assertions. Support existing authors rather than open a competing implementation. Keep absence, source comparison and native reproduction separate: neither a search result nor a spy is AMD kernel correctness. Two class-based query heuristics passed unit checks but still missed both fixes in real five-result searches; both were withdrawn rather than promoted from passing mocks.",
+  "avoid_when": "This exposed known case cannot establish prospective policy efficacy, general query superiority, PR-yield improvement or total-cost savings. The component check uses TP coordinate stubs and a final dispatch spy; unavailable native-extension warnings, initial duplicate registration and missing-TP setup failures are not backend bugs. No AMD device, full model, official suite or performance was qualified. Exact symbols remain useful elsewhere; consider mechanism/path/prose variants with bounded cost and retain misses rather than automatically suppressing reports.",
+  "status": "counterexample",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63597#issuecomment-6402033713",
+      "note": "Public bounded verification feedback with explicit test doubles and no AMD-kernel/model claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/61891",
+      "note": "Existing RDNA-local name cleanup; its two-line change was mechanically replayed onto current main for independent component testing, not published as new work."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/52637",
+      "note": "Existing broader loader/repacking proposal; descriptions and patch were inspected, but its full native/AMD/performance claims were not independently reproduced here."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "layer-based-quantization-converter-staging",
+  "title": "Check registration timing when a quantization converter reads layer state",
+  "applies_when": "Online FP8, MXFP8 or MXFP4 MoE quantization passes newly produced weights/scales to a backend converter, especially Humming conversion through layer.state_dict(). Also consider checkpoint reload and parameter identity.",
+  "lesson": "Trace both representations: the converter's tensor arguments and the actual parameters registered on the layer at that call. A backend reading layer.state_dict() may see old full-precision weights or lack freshly generated scales even when its caller passes correct quantized arguments. Upstream vLLM PR56606 stages canonical weights/scales before Humming conversion and tests reload against a fresh layer. Its merged generic MXFP4 branch adds staging; the older branch observed by Scout is AST-identical to that merge parent's Humming branch. This independently checks source identity and registration order, not the author's CUDA/model results. For a new allegation, obtain the producer, converter and supported caller, then discriminate original/fixed native behavior and reload invariants before proposing a change.",
+  "avoid_when": "Do not reopen PR56606 or compete with its author. Do not apply Humming staging to every backend: a converter consuming its arguments directly may already be correct. Seeing this branch in an old packet is not an independently labeled missed bug; a terminal planner may have correctly rejected another hypothesis and lacked the online producer. Same-file no_lead does not certify other contracts or all lines. Preserve exact revision/function identity, incomplete context and unknown native outcomes. This is an advisory hypothesis for other boundaries, not a universal fix or a measured recall improvement.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/56606",
+      "note": "Author-owned merged repair. Author reports model loading and tests; those native claims were not independently rerun in this audit. The initial PR body and final merged diff differ, so inspect the final source."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/7981158d3e424adf4f7d944328bb00793c9679d5/vllm/model_executor/layers/fused_moe/oracle/mxfp4.py",
+      "note": "Git-blob-verified merged generic converter calls stage_moe_weights_for_humming before convert_to_humming_moe_kernel_format; its parent did not. Source-only observation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/7981158d3e424adf4f7d944328bb00793c9679d5/vllm/model_executor/layers/quantization/utils/humming/moe.py",
+      "note": "Merged helper installs weights, weight_scale or weight_scale_inv and optional input scales on the layer. No blanket backend or current-main behavioral claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/7981158d3e424adf4f7d944328bb00793c9679d5/tests/quantization/test_online.py",
+      "note": "Upstream regression covers fresh loading/reload and parameter identity across four schemes and requantization choices. Test source inspected; not executed by this audit."
+    }
+  ],
+  "status": "hypothesis"
+}

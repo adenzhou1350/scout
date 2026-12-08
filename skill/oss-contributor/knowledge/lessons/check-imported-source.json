@@ -1,0 +1,38 @@
+{
+  "id": "check-imported-source",
+  "title": "Identify the code imported by the benchmark process",
+  "applies_when": "Python benchmarks involve editable installs, multiple checkouts, generated modules, native extensions or a long-lived interpreter that may retain an earlier import; test claims depend on parametrized backend selection through Hypothesis wrappers, including bound test methods, or mocked dependency bindings; Ruff lint/format or other validation tools differ from the repository's pinned version.",
+  "lesson": "Use the actual benchmark interpreter and environment to inspect module origins, including __file__ or __spec__.origin where available. Check the callable's defining module and the native extension build when relevant. Python's module cache and import search path can make an edited checkout differ from the code being measured; use a fresh process when cached imports obscure the comparison. File-scoped test dependencies need not cover the full suite. Record resolved packages and compare the same tests and failure details on unchanged baseline and candidate before attributing a failure to the patch. Patch a mock at the binding the consumer actually reads, not a similarly named defining-module alias. Verify the replacement was reached and retain normal/error-path controls; replacing unrelated imports does not establish native package or integration correctness. Separate processes do not isolate fixed host ports: serialize such native test arms or use genuinely separate network namespaces. A test parameter label is not proof of the realized backend: when it supports a cross-backend claim, assert the actual runtime selection inside the test body and use reversed-order/fresh-process controls if a wrapper may retain the first runner. A normal result assertion can pass while the second backend silently repeats the first. Include both function and bound-method forms when changing wrapper state: saving an attribute on a function can work while assigning it to a bound method raises AttributeError. AnyIO 4.15.1 with parametrized Hypothesis tests is one concrete counterexample, not evidence that ordinary parametrization is generally broken. Loading source under a second module name can create distinct class and exception objects even when file bytes match. Check object identity at the consumer boundary when it matters. A probe catching the source module's exception validates that component, not an installed consumer's error-handling path.",
+  "avoid_when": "A matching Python filename does not prove that a compiled extension or captured graph contains the new code. Namespace and built-in modules may have no ordinary source file. Import checks can execute module initialization, so choose a safe diagnostic entry point. A shared failure name alone does not establish identical cause or make either arm fully qualified; retain details and consider nondeterminism or interactions. Check validation-tool --version and the exact repository pin/config before changing code for a new lint diagnostic; compare unchanged baseline and candidate with the same tool. A newer Ruff warning is not by itself a patch regression, but a warning is not harmless merely because it is old. Do not silently ignore rules or claim full repository checks from two-file lint/format. A task-private venv is not an untrusted-code sandbox.",
+  "evidence": [
+    {
+      "url": "https://github.com/huggingface/transformers/blob/536ecc007387a50e77603bb5d92100e9b07514cc/setup.py#L125",
+      "note": "This pinned source declares ruff==0.14.10 for quality checks. It supports checking the validation-tool version as part of execution identity, not an unpublished bug, local pass, full repository qualification or proof that all newer diagnostics are spurious."
+    },
+    {
+      "url": "https://docs.python.org/3/library/unittest.mock.html#where-to-patch",
+      "note": "Python documents patching where an object is looked up rather than necessarily where it is defined. This is a test-boundary mechanism, not evidence that a mocked component run validates a full package."
+    },
+    {
+      "url": "https://github.com/agronholm/anyio/issues/1353",
+      "note": "The reported Hypothesis wrapper retains its first runner across parametrized backends. Check execution identity, not pytest's backend suffix. Existing PR #1354 addresses this issue; this lesson is not an independent approval of that fix."
+    },
+    {
+      "url": "https://github.com/agronholm/anyio/pull/1354#discussion_r4239681599",
+      "note": "Maintainer review explains why the proposed runner rewrap fixes ordinary functions but breaks bound test methods, and requests a class-method regression. Do not equate one repaired dispatch form with complete wrapper qualification. The review is public mechanism evidence, not acceptance of the current PR or a measured improvement to Scout."
+    },
+    {
+      "url": "https://docs.python.org/3/reference/import.html",
+      "note": "The Python reference documents the module cache, search path and module specifications. These mechanisms explain source ambiguity; it does not validate any local installation or build."
+    },
+    {
+      "url": "https://github.com/encode/httpx/blob/b5addb64f0161ff6bfe94c124ef76f6a1fba5254/requirements.txt",
+      "note": "The native suite requires chardet, CLI/decoder extras and test tools beyond HTTPX's minimum runtime or focused URL environment. Tooling pins do not pin every runtime dependency; record resolution rather than assuming identical environments."
+    },
+    {
+      "url": "https://github.com/encode/httpx/blob/b5addb64f0161ff6bfe94c124ef76f6a1fba5254/docs/contributing.md#testing-and-linting",
+      "note": "The official test instructions warn that suite servers use fixed ports 8000 and 8001. Independent Python processes on one host do not reserve independent endpoints. This supports a scheduling caution, not a measured throughput or general sandbox claim."
+    }
+  ],
+  "status": "validated"
+}

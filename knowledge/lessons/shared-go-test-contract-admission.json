@@ -1,0 +1,26 @@
+{
+  "id": "shared-go-test-contract-admission",
+  "title": "Check the complete change and common Go test contract before choosing roots",
+  "applies_when": "Selecting native Go test evidence across production revisions, especially JuiceFS pkg/meta tests that share lowercase helpers across Redis, SQL and KV backends.",
+  "lesson": "Inspect the complete changed-production path set, not just the first source anchor, before declaring a backend or caller an unaffected control. In the exposed JuiceFS 97b70a05 change, redis.go, sql.go and tkv.go all repair the same open-inode xattr lifecycle; unchanged SQLite and Redis top-level roots both detect it through shared helpers. Nine potential caller names do not establish nine different evidence options. Also check whether common after-side tests can compile against the original API: exposed change21c62205 tests require the newly added Config.SessionTimeout, so its original build rejection is unavailable comparison admission, not a behavioral witness. Keep full target input identity checks separate from a capture API's limited source anchors. Preserve full-root parent/child outcomes; an early fatal helper changes completed inventory, and a passing selected child does not explain a failing parent.",
+  "avoid_when": "This is advisory evidence from exposed development cases, not a new cohort, general recall estimate or proof that models choose tests better. Do not weaken assertions, drop unavailable cases, replace them after outcomes, treat aliases as independent defects, or claim speedup/PR yield from zero provider calls. Backend equivalence is not proved outside the checked pair. Requalify exact source, dependencies and safe task-private fixtures; never connect destructive metadata tests to a shared listener.",
+  "evidence": [
+    {
+      "url": "https://github.com/juicedata/juicefs/commit/97b70a05c50d11cf1fc748cdf867e359df3a7b51",
+      "note": "Complete public change includes shared tests and all three backend implementations. Separate private native records retain original/fixed SQLite and Redis outcomes, unchanged input hashes and the failed capture-anchor preparation; the URL itself is source evidence, not a hosted execution receipt."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/97b70a05c50d11cf1fc748cdf867e359df3a7b51/pkg/meta/base_test.go",
+      "note": "testXattr and testCloseSession contain the shared assertions reached from unchanged top-level backend tests. Parent/subtest events are not independent defects."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/97b70a05c50d11cf1fc748cdf867e359df3a7b51/pkg/meta/redis.go",
+      "note": "This production anchor is only one member of the full change; its path alone does not justify calling SQLite unaffected."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/21c62205c095f9e7785d96e6d414b193c3613347/pkg/meta/config.go",
+      "note": "The new SessionTimeout field participates in the test contract; common after tests fail to compile against parentbb670334, which lacks this field. That private build observation is not a failing old-runtime assertion."
+    }
+  ],
+  "status": "counterexample"
+}

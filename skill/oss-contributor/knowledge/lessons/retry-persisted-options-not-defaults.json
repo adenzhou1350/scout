@@ -1,0 +1,22 @@
+{
+  "id": "retry-persisted-options-not-defaults",
+  "title": "Retry persisted operation options rather than reconstructing defaults",
+  "applies_when": "An asynchronous operation accepts an explicit non-default option, then a later retry API receives only a saved object ID or target. The product presents this as retrying the original operation, not an intentionally different recovery policy.",
+  "lesson": "Trace the complete create-to-persistence-to-retry path before testing the low-level helper. A first attempt can correctly use its request option while retry silently replaces it with a default because the option was never stored. Reproduce through the real service and storage: choose an explicit non-default option, force a bounded local transport failure, replace only that failed transport, construct a fresh service object, retry and inspect the observable output. Keep explicit-default and omitted-option controls. When adding persisted state, separately test migration of an existing row and choose a legacy-safe default. In GoRaven, unchecking shallow clone produced full history only on the first attempt; a failed attempt followed by Retry always cloned depth one. Persisting FullHistory with default false preserves old rows' shallow behavior while retaining new full-history requests. Test actual commit counts, not only a boolean or command construction.",
+  "avoid_when": "A documented retry deliberately changes policy or takes a new explicit option; do not assume every retry must retain every initial argument. Legacy choices already discarded by old code cannot be recovered from a new field. The GoRaven evidence covers Linux service/SQLite/Git fixtures, not a running UI/server, Windows, MySQL/PostgreSQL migration, performance or general selector efficacy. Confirm the current source and maintainer policy before transferring this implementation.",
+  "evidence": [
+    {
+      "url": "https://github.com/8treenet/goraven/blob/26a8e6cef6ab4cfa0aa2a8e1d6e2ced172210d3f/backend/vo/project_git.go#L13-L35",
+      "note": "GitCloneReq supports an explicit shallow=false and defaults omitted options to true. This establishes the request distinction, not its persistence or runtime effects."
+    },
+    {
+      "url": "https://github.com/8treenet/goraven/blob/26a8e6cef6ab4cfa0aa2a8e1d6e2ced172210d3f/backend/service/git.go#L763-L839",
+      "note": "Initial clone passes ShallowEnabled from the request, while retry reloads the saved setting and hardcodes true. Inspect the caller and storage as well as these functions."
+    },
+    {
+      "url": "https://github.com/8treenet/goraven/pull/46",
+      "note": "Submitted native service repair: unchanged source produces one commit instead of two after a failed full-history clone; explicit/default shallow controls pass. Candidate and old-table SQLite migration pass, together with 46 related service test/subtest nodes. Publication is not maintainer acceptance."
+    }
+  ],
+  "status": "validated"
+}

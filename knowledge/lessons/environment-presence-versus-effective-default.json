@@ -1,0 +1,30 @@
+{
+  "id": "environment-presence-versus-effective-default",
+  "title": "Read effective environment defaults before treating a missing assignment as disabled",
+  "applies_when": "A configuration override or initialization-order claim infers backend behavior from os.environ presence, is_set or a missing assignment rather than the consumer's actual accessor. Also check whether a decorator or cached initialization snapshots a flag before configuration can enable the feature.",
+  "lesson": "Trace both final configuration assembly and the effective environment reader. Distinguish an absent variable, its default value, explicit user overrides and cached decisions. Compare the real loader plus accessor with healthy and explicit-disable controls before changing initialization order. In the pinned vLLM case, hf_overrides really runs after the UE8M0 environment assignment, but an absent variable still reads true. A raw missing '1' does not establish a disabled backend. A genuine ordering defect is different: vLLM eager_break_during_capture formerly returned the unwrapped function when disabled at decoration/import time. Existing merged PR59941 removes that early return so later enabled capture can reach the wrapper. Reading a correct default cannot recover an already discarded wrapper.",
+  "avoid_when": "Defaults, caches, platform gates and consumers can change by version. Native CPU config observations do not execute DeepGEMM or qualify model accuracy, GPU behavior or multi-model isolation. A present variable can still affect is_set diagnostics even when its boolean value matches the default. Do not dismiss every ordering defect or silently reset deliberate user settings; reopen on an effective consumer difference or supported failing workload. PR59941 is another contributor's merged work. A peer H200 bisect connects it to issue62811; our check verifies Git ancestry and source, not a new independent current-engine or released-weight reproduction. Verify a target release before proposing a backport, and do not repeat an old setup solely because the issue is still open.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6ee316eaeac39d315837e87f981a7b0f18f7b010/vllm/envs.py#L1603-L1606",
+      "note": "The effective VLLM_USE_DEEP_GEMM_E8M0 accessor uses os.getenv(..., '1'), not a presence test. Absent and explicit '1' both read true; explicit '0' reads false. Pinned public source."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6ee316eaeac39d315837e87f981a7b0f18f7b010/vllm/transformers_utils/config.py#L950-L993",
+      "note": "get_config assigns the disk/separate-file quantization config, conditionally writes '1', then applies dictionary/callable hf_overrides. Six actual-loader CPU observations preserve explicit '0'; override-only UE8M0 leaves the raw variable absent but its accessor true. Relevant getter/parser source text matches the older complete native snapshot; not execution of the whole newer package."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6ee316eaeac39d315837e87f981a7b0f18f7b010/vllm/utils/deep_gemm.py#L75-L81",
+      "note": "The format decision consumes the effective accessor plus platform/backend gates. Static consumer evidence, not a GPU/kernel or cached multi-model correctness test. No patch or PR is justified by raw environment presence alone."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0eea5aca8451b25bf3419cd9460125a3132d3169/vllm/compilation/breakable_cudagraph.py",
+      "note": "Merged PR59941 removes the feature-dependent early return from eager_break_during_capture. Pinned main d0d681e includes this commit and keeps the wrapper; source/ancestry inspection, not our engine validation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/62811#issuecomment-6408501492",
+      "note": "External contributor MarinaMackay reports an H200 parent/fix/main bisect with the probec twin: PIECEWISE tail cases are wrong on the parent and exact after PR59941. This is peer-reported, not our run or evidence that every model/platform/release is fixed. Do not open a competing repair."
+    }
+  ],
+  "status": "counterexample"
+}

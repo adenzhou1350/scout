@@ -1,0 +1,18 @@
+{
+  "id": "adagrad-flattened-group-semantics",
+  "title": "Preserve Adagrad group options when rebuilding flattened optimizer state",
+  "applies_when": "DeepSpeed ZeRO rebuilds a supplied PyTorch Adagrad after replacing model parameters with flat FP32 partitions, especially with different learning rates, epsilons or initial accumulator values across parameter groups and multiple ZeRO-3 subgroups per original group.",
+  "lesson": "Adagrad initializes state eagerly in its constructor. Rebuilding it from a bare flat tensor list loses group-specific options even if the tensor values and distributed partition layout are correct. Retain the original group metadata and associate each replacement tensor with its original group; ZeRO-3 subgroup stepping still needs its dynamic parameter-list lifecycle. Test observable group options and actual training updates against an independent PyTorch optimizer, not just successful initialization. Align clipping, loss scaling and inputs before interpreting update differences, and place model parameters on the final device before constructing an eager-state optimizer.",
+  "avoid_when": "Do not blindly reuse this constructor sequence for every optimizer or a resumed checkpoint: lazy state, existing accumulators, offload and scheduler ownership need their own contracts. CPU correctness does not establish CUDA execution; these reported tests cover a small two-rank FP32 training loop, not convergence, performance, NVMe offload or every optimizer configuration. The proposed upstream fix is not yet merged.",
+  "evidence": [
+    {
+      "url": "https://github.com/deepspeedai/DeepSpeed/blob/3509874ec2502cceab63e842c9c91e7440f0fc08/deepspeed/runtime/zero/stage_1_and_2.py#L914",
+      "note": "Pinned source explains eager Adagrad state initialization but reconstructs from a bare tensor list and defaults, discarding the caller's groups."
+    },
+    {
+      "url": "https://github.com/deepspeedai/DeepSpeed/pull/8709",
+      "note": "Contributor-reported independent two-rank CPU/Gloo and B300/NCCL regression: unchanged stage 0 passes, unchanged ZeRO-1/2/3 fail group preservation, fixed stage 0/1/2/3 pass group and two-step update checks. This is an open correctness PR, not merged or whole-workload performance evidence."
+    }
+  ],
+  "status": "validated"
+}

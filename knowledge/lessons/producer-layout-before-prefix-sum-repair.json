@@ -1,0 +1,34 @@
+{
+  "id": "producer-layout-before-prefix-sum-repair",
+  "title": "Trace producer layout before repairing a consumer stride or offset",
+  "applies_when": "A consumer appears to omit a global/rank offset or advances through variable valid rows using a fixed stride, but the actual producer, returned slice or staging path is missing from the evidence. A scratch allocator uses build-key fields while a parallel implementation uses a derived shape: establish whether the conversion actually changes those fields.",
+  "lesson": "Separate valid row count from reserved block width, and trace the origin of the tensor actually passed to a kernel. Trace the producer and handoff before adding an offset or replacing a stride with a prefix sum. In pinned vLLM StructuredOutputManager.grammar_bitmask, mask_stride is the speculative-token capacity plus the bonus row, each request starts at grammar_idx * mask_stride, and the returned tensor contains request_count * mask_stride rows. Scheduler forwards that array directly; variable valid prefixes do not imply compact packing. A separate Engram example uses local kernel indices after embed selects a rank's token window; its original test likewise supplies pre-sharded staged_rows. A global reference's kv_start is not by itself a missing kernel parameter. Read the complete producer contract rather than constructing an input layout the inspected route never supplies. In the independent vLLM DeepSeek-v41 AMD scratch check, route_shape returns RouteShape(key.experts, key.topk, key.tokens, key.tp, key.ug_groups) directly; its frozen dataclass has no post-init normalization. Therefore key.experts/topk and rs.experts/topk are identical on that inspected route. A sibling DeepSeek-v4 using rs fields does not demonstrate an undersized v41 allocation. Resolve the actual conversion before inventing a padded input or launching a GPU bounds test.",
+  "avoid_when": "These source-only counterexamples refute specific compact-packing/global-origin premises, not all indexing, padding, topology, asynchronous lifetime or backend behavior. Reopen with an actual reachable producer returning a different layout, changed source or a native disagreement. Engram TP collectives, the row-selection kernel, model outputs and other DP/TP paths were not executed in this source check. No native consumer/model/GPU test or qualification, fixed bug, PR, performance or measured Scout cost/miss improvement follows from these sources. The v41 observation refutes only the alleged route_shape enlargement at the pinned source; it does not validate other scratch regions, AMD kernels, device execution, unsupported mutated objects or future shape transformations.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/aa4ec2093fe963e77adf26ddd7004dcdb2838722/vllm/v1/structured_output/__init__.py#L382-L530",
+      "note": "The complete producer fixes the per-request block stride, indexes each request by grammar_idx * mask_stride and returns request_count * mask_stride rows. Static layout evidence, not runtime correctness or all-backend qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/aa4ec2093fe963e77adf26ddd7004dcdb2838722/vllm/v1/core/sched/scheduler.py#L2079-L2108",
+      "note": "The scheduler calls that producer and forwards the returned bitmask directly in GrammarOutput alongside the same request IDs; no intervening compact-row repack occurs on this inspected route."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/a0544b13f2ee6424d3aa6d03a00e1c745218dee9/vllm/models/deepseek_v41/common/engram.py#L1652-L1747",
+      "note": "Engram.embed selects a rank-local window before WKV; forward slices the full token mask separately before the local-index kernel. EngramBatch.create at1447-1460 rejects table.tp_size>1. Source reasoning, not executed collective/kernel/model correctness."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/a0544b13f2ee6424d3aa6d03a00e1c745218dee9/tests/kernels/test_engram.py#L66-L142",
+      "note": "The original comparison applies kv_start to the global reference, but gives the production module padded rank-sliced staged_rows before forward. This test source is not a test run or a universal oracle."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ed1a7307950ab5e6593d25123579ed7ca998b350/vllm/models/deepseek_v41/amd/mono/stages/moe_shape.py",
+      "note": "Complete MoeBuild/RouteShape dataclasses and direct route_shape forwarding; experts/topk are not padded or replicated by this conversion. Independent source-only counterevidence, not an AMD execution result."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ed1a7307950ab5e6593d25123579ed7ca998b350/vllm/models/deepseek_v41/amd/mono/stages/moe.py",
+      "note": "scratch_layout consumes key.experts/topk for logit/route capacity and route_shape for other regions. Different spelling in the v4 sibling is not proof of a v41 capacity defect."
+    }
+  ],
+  "status": "counterexample"
+}

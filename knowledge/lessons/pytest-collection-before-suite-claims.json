@@ -1,0 +1,54 @@
+{
+  "id": "pytest-collection-before-suite-claims",
+  "title": "Verify pytest collection and assertion reachability before suite claims",
+  "applies_when": "A Python repository adds tests under a different filename convention, uses optional external capabilities, a diagnostic wrapper changes pytest plugin startup or multiprocessing spawn imports, or a green directory run is being used to qualify a supposedly included behavior.",
+  "lesson": "Read effective pytest configuration and actual collected case identities before interpreting a green suite. At the cited Voluptuous revision, python_files='tests.py' excludes test_dataclasses.py from the directory command used by tox, although that file passes when selected alone. Existing PR #555 acknowledges the omission and places its regressions in the collected file; do not rediscover its Optional repair. Require an intended case from each relevant file, not just an unrelated sentinel or aggregate count. A directory-plus-file argument list is not collection proof: inspect the report. Declare deliberately expanded selections separately, keep identical tests/configuration in both arms, and retain missing-case results. Collection is still insufficient: DiskCache's two test_rsync functions return normally when the executable is absent, before any transfer assertions. Such nodes are reported passed, not skipped. Check the relevant worker capability or behavioral witness before claiming that route was exercised; retain raw report counters and state the unexecuted coverage separately. A separate post-study tqdm control now qualifies the existing plugin helpers on a real strict module: same source/dependency checkpoint, original early-import wrapper fails before collection; metadata-only selection plus post-registration inventories passes all9 original asyncio cases under unchanged -W=error, with109 protected files unchanged.",
+  "avoid_when": "A missing case is not a failed assertion; neither is an early optional return. Neither permits rewriting reports or silently relaxing required identities. A later expanded run does not retroactively qualify an earlier selection. Do not pre-import plugins merely to record their paths before pytest registration: PytestAssertRewriteWarning under -W=error can abort before collection. Prefer a fresh CLI process, or inspect actual module identities after registration; do not suppress the project's warnings to rescue the trial. A custom pytest.main entry must guard execution with __name__ == '__main__' while leaving child-needed imports/definitions available: spawn/forkserver may reload it as __mp_main__. An import canary can establish reentry, not a target test failure. Even a complete JUnit with expected outcomes is not accepted execution when owned-group cleanup fails; distinguish an exited zombie from a live worker without changing the cleanup verdict. Correct collection does not establish production import identity, assertion reachability, optional dependencies, CI approval, maintainer acceptance, or measured Scout accuracy/cost improvement. Do not change import mode or skip tests just to get green. The rsync example is a conditional source mechanism, not a claim that every green node is suspect or that those external operations ran on another host. For an owner control outside the project root, JUnit classname can be empty although its pytest function passes. A frozen healthy::name expectation therefore remained INCONCLUSIVE after a real Qwen smoke produced1 pass. Preserve that original receipt; set a deliberate rootdir and qualify the corrected accounting separately. Do not silently relabel the historical expected ID or call an overall inconclusive run a pass.",
+  "evidence": [
+    {
+      "url": "https://docs.python.org/3.12/library/multiprocessing.html#safe-importing-of-main-module",
+      "note": "Python documents safe main-module importing for spawn/forkserver. In a separate known-case offline HTTP preparation, the actual unguarded pytest wrapper executed under __mp_main__; guarding dispatch alone removed import-time execution. The complete old-source selection later emitted188 passes/9 expected failures/1 optional skip, but an unreaped owned zombie kept runner INCONCLUSIVE. No fixed-arm run, accepted isolated comparison, C-extension parity or policy benefit followed."
+    },
+    {
+      "url": "https://docs.pytest.org/en/stable/how-to/writing_plugins.html#assertion-rewriting",
+      "note": "The documented import hook rewrites plugin modules during pytest startup; registration after an earlier import can emit a warning. This explains an initialization hazard, not an upstream target failure or a measured Scout benefit. Preserve strict warning settings and the actual failed setup."
+    },
+    {
+      "url": "https://github.com/alecthomas/voluptuous/blob/44593ce7c330faf9418252c4b5448f4736144a7f/pyproject.toml",
+      "note": "Pinned pytest configuration sets python_files='tests.py' and testpaths to voluptuous/tests. This is collection-mechanism evidence, not a full-suite local pass."
+    },
+    {
+      "url": "https://github.com/alecthomas/voluptuous/blob/44593ce7c330faf9418252c4b5448f4736144a7f/tox.ini",
+      "note": "The Python tox command selects the test directory, so the effective filename pattern matters."
+    },
+    {
+      "url": "https://github.com/alecthomas/voluptuous/pull/555",
+      "note": "Existing author's report distinguishes the normal 190-case selection from 19 explicitly invoked dataclass tests and places eight new cases in the normally collected file. This is prior author-owned work, not our new Optional finding or endorsement of its entire fix."
+    },
+    {
+      "url": "https://docs.pytest.org/en/stable/example/pythoncollection.html#changing-naming-conventions",
+      "note": "Official pytest documentation describes filename/class/function collection conventions and checking collected tests. Check the actual installed version and resulting identities."
+    },
+    {
+      "url": "https://github.com/grantjenks/python-diskcache/blob/ebfa37cd99d7ef716ec452ad8af4b4276a8e2233/tests/test_core.py",
+      "note": "test_rsync catches OSError from rsync --version and returns before transfer/assertions. A passed pytest node does not establish rsync coverage when the binary is absent; this source alone does not report any worker's installed capabilities."
+    },
+    {
+      "url": "https://github.com/grantjenks/python-diskcache/blob/ebfa37cd99d7ef716ec452ad8af4b4276a8e2233/tests/test_fanout.py",
+      "note": "The FanoutCache rsync test has the same ordinary-return optional capability path. Retain the producer's pass count but distinguish the unexecuted branch."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/tqdm/tqdm/5dcb022b55553b60ed2131b64aa5bf1e65470df1/pyproject.toml",
+      "note": "Original project configuration retains -W=error and strict asyncio mode. In a separate zero-model engineering check, the actual old plugin-import failure and corrected9-case pass share source/wheels/image; full accounting is in docs/reproductions/pytest-plugin-registration/result-v1.json. The closed pilot remains unavailable."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/tqdm/tqdm/5dcb022b55553b60ed2131b64aa5bf1e65470df1/tests/tests_asyncio.py",
+      "note": "The entire original9-function module ran with its original fixtures/parametrization; JUnit and real Session.items agree. No full tqdm suite, new bug, model comparison, prospective discovery or measured Scout cost improvement is claimed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ffcabb8c7ab3e066e1c77b55d7673e5d08cf26cc/pyproject.toml",
+      "note": "Project pytest root/config and the external control location must remain explicit in native report identities. This is owner-harness metadata evidence, not a vLLM bug or Scout-efficacy result; see docs/reproductions/cpu-canonical-backend-guard/."
+    }
+  ],
+  "status": "validated"
+}

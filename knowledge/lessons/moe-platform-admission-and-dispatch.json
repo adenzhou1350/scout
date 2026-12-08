@@ -1,0 +1,26 @@
+{
+  "id": "moe-platform-admission-and-dispatch",
+  "title": "Check platform admission and dispatch before treating a MoE method as reachable",
+  "applies_when": "A quantized MoE implementation and registry entry exist, but a supported device rejects configuration or selects an incompatible dispatch. Relevant to vLLM online quantization and batched expert parallelism.",
+  "lesson": "Read the platform's supported_quantization and ModelConfig verification before inferring reachability from a registered quantization class. At c7dd34c, only adding lut_b_moe to the ROCm platform list changed rejection to admission; the quantization implementation did not change. An exact extracted verify_quantization CPU control confirmed that boundary across 12 cases. Also inspect check_and_update_config for expert dispatch: XPU batched_triton under EP and the allgather_reducescatter default switches to alltoall_batched and caps the scheduler token budget. An exact extracted block passed 36 CPU condition controls. A literal allowlist comparison misses that dispatch change. Changed-line reading already shows the complete XPU guard and updates; acquiring the platform source is the missing prerequisite.",
+  "avoid_when": "These checks establish configuration logic only. They leave real ROCm/XPU kernels, model loading, distributed communication, numerical accuracy and performance open. Empty, inherited or computed allowlists need their actual verification semantics. The cited fixes are already upstream. A directory-filter miss is not evidence of a new defect.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/c7dd34ccea7a9845324b2dc55bd57c174172144d/vllm/platforms/rocm.py",
+      "note": "Adds lut_b_moe to the platform allowlist."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/c7dd34ccea7a9845324b2dc55bd57c174172144d/vllm/model_executor/layers/quantization/online/lut_b.py",
+      "note": "The MoE implementation exists separately from platform admission."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/c7dd34ccea7a9845324b2dc55bd57c174172144d/vllm/config/model.py#L1502",
+      "note": "ModelConfig invokes the current platform's quantization verifier."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0555390170b7f4cfd380762412097d2beb7b60c3/vllm/platforms/xpu.py#L454-L469",
+      "note": "Platform configuration selects batched all-to-all and adjusts its token budget."
+    }
+  ],
+  "status": "validated"
+}

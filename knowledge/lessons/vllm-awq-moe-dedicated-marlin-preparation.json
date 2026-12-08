@@ -1,0 +1,13 @@
+{
+  "id": "vllm-awq-moe-dedicated-marlin-preparation",
+  "title": "Trace AWQ MoE backend-specific repacking before alleging missing linear conversion",
+  "applies_when": "A vLLM AutoAWQ MoE review compares its loader with _convert_awq_to_standard_format in the linear path and infers that expert weights remain in the wrong packing order.",
+  "lesson": "At f9db1756, AutoAWQMoEMethod.process_weights_after_loading passes expert weights, scales and zero points to convert_to_wna16_moe_kernel_format. Its MARLIN/BATCHED_MARLIN branch recognizes AutoAWQConfig and calls _process_awq_weights_marlin. That dedicated helper uses ops.awq_marlin_moe_repack and moe_awq_to_marlin_zero_points. Absence of a call to the linear conversion helper is insufficient evidence of missing AWQ MoE conversion. Trace the selected backend and its dedicated preparation before proposing a duplicate conversion or spending a GPU validation cycle.",
+  "avoid_when": "Only the cited source mechanism was inspected. This is not native repack correctness, checkpoint accuracy, whole-model performance or validation of every CPU/Humming/other backend. Reopen for an admitted backend missing required conversion, changed layout semantics or an actual-model failure. A helper name, enum label or isolated forced backend is not production reachability.",
+  "status": "counterexample",
+  "evidence": [
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/quantization/auto_awq.py#L644-L701", "note": "Expert post-load method delegates conversion and scatters prepared parameters, rather than relying on the linear conversion helper."},
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/fused_moe/oracle/int_wna16.py#L1597-L1646", "note": "MARLIN/BATCHED_MARLIN preparation selects the dedicated AWQ handler for AutoAWQConfig."},
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/fused_moe/oracle/int_wna16.py#L749-L869", "note": "Dedicated AWQ handler includes AWQ Marlin expert repacking and AWQ zero-point conversion; source inspection only."}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "model-comparator-contract-before-numerical-claims",
+  "title": "Read the model comparator before claiming numerical equality",
+  "applies_when": "A model-output repair or packed embedding reference is accepted by check_logprobs_close, or a test helper's name is treated as a numerical tolerance guarantee.",
+  "lesson": "Read the pinned comparator and match its contract to the intended claim before a costly run. At vLLM 0e3c8dbd, check_logprobs_close compares prompt top-k token sets and generated-token membership; even always_check_logprobs does not compare every returned scalar logprob. Its generated-token loop breaks after the first comparison. This is not evidence of whole-output numerical equality. The packed-embedding case initially passed this helper, then separately reran the exact project test with complete generated token/text equality, strict returned-key/cardinality checks and every returned prompt/generation logprob within a predeclared abs=rel=1e-5. The original still failed loading and the repair passed. Keep the weaker pass and extra validation cost in the record; do not transfer the stronger claim backward.",
+  "avoid_when": "The existing comparator may be appropriate for ordinary backend parity; this does not declare it an upstream bug or require changing other tests. Choose the oracle for the actual contract, preserve NaN and missing-output failures, and never tune tolerances until a candidate passes. The owner retrieved the older MoE warning late. This card is advisory availability, not deployment, measured saved calls, improved PR yield, trained accuracy or a universal equality requirement.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/models/utils.py#L128-L327",
+      "note": "Pinned comparator implementation and actual source-path retrieval anchor. Its top-k/membership checks and unconditional break establish the limited oracle contract; this public source is not a native execution receipt."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/quantization/test_compressed_tensors.py",
+      "note": "Existing project test module importing this comparator. The unpublished additional strict embedding regression is not present at this public revision; private paired evidence is in docs/reproductions/embedding-dense-packing-20261123/project-integration/."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_embedding.py",
+      "note": "Affected packed-embedding consumer. The strict original/fixed native pair used the exact selected current test and root fixtures on reused 51d9 B300 binaries, not a full-main build, hosted CI, graph/TP2 or performance qualification."
+    }
+  ],
+  "status": "hypothesis"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "http-status-error-inherited-release",
+  "title": "Check the real client's error-release behavior before adding response cleanup",
+  "applies_when": "A get_range or other HTTP wrapper calls raise_for_status before entering a response context and a lead infers a leaked connection from the missing local close.",
+  "lesson": "Trace the real response implementation, not only the wrapper's async-with boundary. In aiohttp3.14.5 ClientResponse.raise_for_status releases an error response before raising when outside its own context; inside it relies on context exit. Test real unread-body 404/416/500 responses with a one-connection pool and then a healthy read on the same session. Observe response closure and connector ownership while the server still withholds the error body, so EOF cannot manufacture a pass. The exact fsspec70687 get_range helper matched a preserved native-tested package; all three errors released and all following206 reads passed. Its missing explicit wrapper close did not establish a leak, so no speculative cleanup patch was published.",
+  "avoid_when": "Do not infer all HTTP lifetime paths are safe. Custom response hooks/classes, another SDK/version, cancellation, redirects and caller-held contexts require their own evidence. A response fake that removes the real client's release invents the premise. The control qualifies one unchanged helper plus aiohttp3.14.5, not the complete current package/CI, all dependencies, performance or prospective Scout discovery/conversion benefit. Keep the original paid lead and raw error logs unchanged.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/70687c31f08b83223cbcb85fed44cb234ca144fd/fsspec/implementations/http.py",
+      "note": "get_range checks status before entering the response context. The identical helper was run through real aiohttp3.14.5 against three streaming error responses plus three limit-one-session success controls; no response stub, source repair or full-current-package claim."
+    },
+    {
+      "url": "https://docs.aiohttp.org/en/stable/_modules/aiohttp/client_reqrep.html#ClientResponse.raise_for_status",
+      "note": "The inspected3.14.5 source calls release before raising outside a response context. This dependency mechanism, independently observed with withheld error bodies, refutes a missing-wrapper-close premise; stable docs may change, so recheck the installed version."
+    }
+  ],
+  "status": "counterexample"
+}

@@ -1,0 +1,58 @@
+{
+  "id": "version-pinned-compatibility-contract",
+  "title": "Compare compatibility shims with the supported reference API and version",
+  "applies_when": "A compatibility shim or backport is compared with a similarly named API, compatibility restoration assumes old-release acceptance is a promise, or an old candidate is being rebased across an upstream rewrite.",
+  "lesson": "First identify which upstream API is actually promised, then resolve its supported revision and current maintainer intent before designing the expected result. A Path-like interface is not a promise to duplicate every pathlib.Path behavior: Zipp names zipfile.Path as its backport reference. Its relative_to and the native CPython 3.14.3 zipfile.Path both return a string and allow parent traversal; a two-case native comparison agrees for child and nonchild paths. This refutes a mismatch premise, not all possible defects. Likewise, TensorRT-LLM's parameter-only getters match Transformers 5.5.4 ModuleUtilsMixin device/dtype properties, including StopIteration for buffer-only modules. A test demanding buffer fallback therefore does not establish the claimed upstream mismatch. Pluggy #794 is a different counterexample: old-version acceptance and a real downstream failure were reproduced, but maintainers explicitly rejected class-valued hookspec restoration as an unintended use and directed the fix downstream. More passing restoration tests cannot decide API intent. Before rebasing a streaming fix, distinguish valid JSON from byte-identical normalization: DeepSeek Recipe v0.2 explicitly documents and tests one surrounding space per source chunk; once-per-region normalization is a behavior change, not established by a new chunk-invariance assertion. Read the latest issue/PR disposition before implementing or publishing; stop the rejected premise rather than equating a behavior delta with an upstream defect. Check both the boundary and a normal control against unchanged reference code; label AST-extracted getter checks as component evidence, not whole-package qualification. If broader behavior is independently required by a supported contract, propose that change on its own merits. A legacy adapter can deliberately persist a former method argument as a new config attribute. Read its originating accepted change before inventing a restoration contract.",
+  "avoid_when": "Matching the pinned reference does not prove either implementation meets every caller's needs. A shared upstream defect can still warrant a change. Other dependency versions, overridden properties, quantized module representations and actual model paths need separate evidence. Do not reject a real public API defect solely because internal callers omit the boundary, or claim measured PR-conversion gains from this source counterexample.",
+  "evidence": [
+    {
+      "url": "https://github.com/NVIDIA/TensorRT-LLM/blob/80509acfc07363fd3e2081864cf6607f1d495dca/requirements.txt#L41",
+      "note": "The reviewed consumer revision pins transformers==5.5.4; an older implementation is not automatically its compatibility reference."
+    },
+    {
+      "url": "https://github.com/NVIDIA/TensorRT-LLM/blob/80509acfc07363fd3e2081864cf6607f1d495dca/tensorrt_llm/_torch/models/hf_parameter_utils.py#L16-L33",
+      "note": "The shim explicitly targets Transformers v5 ModuleUtilsMixin behavior and its getters inspect parameters only."
+    },
+    {
+      "url": "https://github.com/huggingface/transformers/blob/75d3bdcd4b3ba70cee21287218d9764f33da41f0/src/transformers/modeling_utils.py#L843-L856",
+      "note": "Transformers 5.5.4's actual device and dtype properties use the same parameter-only behavior. These pinned sources disprove a buffer-fallback compatibility-mismatch premise; they do not establish full-model correctness."
+    },
+    {
+      "url": "https://github.com/jaraco/zipp/blob/8f98e1b5a6203557bf70ed3e84969543d4360c76/README.rst",
+      "note": "The project explicitly describes itself as the official backport of zipfile.Path and says to use Zipp Path in its place. This identifies the comparison API, not an unconditional promise of every pathlib method or behavior."
+    },
+    {
+      "url": "https://github.com/jaraco/zipp/blob/8f98e1b5a6203557bf70ed3e84969543d4360c76/zipp/__init__.py",
+      "note": "Path.relative_to delegates to posixpath.relpath. An independent native Windows CPython3.14.3 two-case check against its installed zipfile.Path confirms string return and identical child/nonchild behavior. This is scoped local reference evidence; the remote CPython tagged source was not acquired, and no full compatibility, model-quality or PR-conversion benefit is claimed."
+    },
+    {
+      "url": "https://github.com/pytest-dev/pluggy/issues/794#issuecomment-6230934280",
+      "note": "Maintainer closes the issue as not planned: class-valued hookspec acceptance was unintended, restoration is rejected even with deprecation, and the entry-point-loading fix belongs downstream. This is API-intent evidence, not a claim that all regressions or undocumented callers are invalid."
+    },
+    {
+      "url": "https://github.com/pytest-dev/pluggy/pull/795#event-33507969432",
+      "note": "The restoration PR was closed despite native regression/control validation. Retain this as an unsuccessful contribution outcome, not as evidence that passing tests establish upstream acceptance or improved discovery yield."
+    },
+    {
+      "url": "https://github.com/deepseek-ai/deepseek-recipe/blob/935817c66f5d6e64838f419692545f06787e485f/deepseek-recipe/src/stream/output_parser.rs#L42-L46",
+      "note": "v0.2 documents one space per source chunk outside recognized JSON. A rebase must revisit this contract instead of porting old assumptions across API renames. Source intent, not a native rerun or proof every stream path is correct."
+    },
+    {
+      "url": "https://github.com/deepseek-ai/deepseek-recipe/blob/935817c66f5d6e64838f419692545f06787e485f/deepseek-recipe/src/stream/processor.rs#L669-L692",
+      "note": "The unchanged native test expects four leading spaces when json{} is fed character by character. PR10's once-per-region proposal conflicts with this explicit oracle and was withdrawn rather than mechanically rebased; no new native execution or discovery-yield benefit is claimed by that inspection."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/38804",
+      "note": "Merged adapter explicitly replaces Sarvam validate_rope(ignore_keys=...) with attribute assignment then validation. That intent refutes an unconditional restore-after-call premise; no native or all-caller correctness claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0c81a0371f586cc50a0daad6d216fbac21cf1a2d/vllm/transformers_utils/config.py#L276-L304",
+      "note": "Current wrapper still persists original_ignore_keys or legacy argument. Static correspondence with the originating PR, not proof every repeated-call, exception, serialization or falsy-value behavior is correct."
+    },
+    {
+      "url": "https://github.com/cnygaard/glq/pull/159#issuecomment-6590865675",
+      "note": "Maintainer closed an accessor PR as unused despite 27 passing candidate tests. The regression directly called the new method. vLLM v0.30.0 allocates from weight.dtype; a later development prefetch path calls lookup_dtype. Check the supported consumer revision and plugin override before treating direct method tests as caller evidence."
+    }
+  ],
+  "status": "counterexample"
+}

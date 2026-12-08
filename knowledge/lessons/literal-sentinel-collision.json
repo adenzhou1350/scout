@@ -1,0 +1,18 @@
+{
+  "id": "literal-sentinel-collision",
+  "title": "Translate matched syntax once without rescanning literal input as sentinels",
+  "applies_when": "A glob, URL, query, formatter or other text translator replaces special syntax with a fixed string placeholder and later scans the combined original/replacement text to expand that placeholder.",
+  "lesson": "A fixed sentinel is not a private namespace if accepted input can contain the same characters. Keep original text distinct from generated syntax: for a small translation, match all original tokens in one substitution and emit their replacements without rescanning them; for a richer grammar, use structural tokens or spans. Reproduce through the actual public caller with a literal-collision case and ordinary controls, including recursive and result-shape variants when relevant. Several reviews or failing parameter cells of one collision mechanism are one root, not separate findings.",
+  "avoid_when": "Do not assume the input supports every string: check the documented grammar, escaping and actual caller first. A random or longer placeholder alone is not a correctness argument. The one-pass substitution only preserves the existing translator's token semantics; it does not establish complete glob correctness, another implementation's behavior, browser support, security impact or performance improvement.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/e61ab3872751e6e6227d993acf9201684474df36/fsspec/implementations/http_sync.py",
+      "note": "Synchronous HTTP glob uses =PLACEHOLDER= for double stars and then globally expands it, including occurrences originally present in the URL pattern. The default async implementation uses a different translator."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/pull/2361",
+      "note": "One-pass star translation with real project HTTP listing fixtures: unchanged production fails four literal cases while four ordinary controls pass on Windows/Linux. Exact head c7f01ca passes the complete Windows sync module (80) and Linux sync/async modules (197). Ready PR only, not acceptance, full optional CI, Pyodide or a prospective Scout comparison."
+    }
+  ],
+  "status": "validated"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "prefix-cache-hits-are-not-external-kv-transfer",
+  "title": "Prefix-cache hits do not prove external KV transfer completion",
+  "applies_when": "Validating disaggregated prefill/decode, NIXL or an external KV-cache path from request output/cache metrics. Check the exact version and metric contract first.",
+  "lesson": "In pinned vLLM0.32.0, RequestOutput.num_cached_tokens describes prefix-cache hits. The scheduler forwards remote_prefill_cached_tokens from P and output_processor overrides the D value with it. A decode result of zero can therefore coexist with remote KV delivery. Do not require this field to be positive as a transfer-completion oracle, or infer transfer failure from zero. Existing NIXL integration tests instead inspect changes in actual transferred-byte metrics. LLM.get_metrics requires stat logging enabled; use the actual typed histogram, exact labels and before/after delta in an isolated request window. Keep ordinary local generation as a no-transfer control and verify selected engine/source/transport independently. Preserve raw outputs before admission assertions so failed gates do not erase observations. The original retained owner harness reached four first-case generation responses but rejected its own invalid cached-token gate; no penalty1.1 case or retained output-pair verdict followed. See docs/reproductions/nixl15-ucx-admission/README.md and canary_transport_metadata.py. After four independent CPU interface controls passed, one separately reviewed instrument revision kept the twelve-case hash, model, order and numerical comparisons unchanged. Each split request showed a positive actual transfer delta despite displaying zero cache hits; local replay showed no new transfer. Penalty1.0 matched6/6, penalty1.1 matched3/6, local replay matched12/12. First split tokens matched producer exports12/12. This reproduces a scoped pattern, not prompt/mask loss or a confirmed fix. All48 responses and the855.203s earlier failed-screen cost plus160.874s new command wall remain retained.",
+  "avoid_when": "Positive byte metrics alone are not request-level completion, peer identity, correct KV contents or model correctness; concurrent work and stale/global counters can confound deltas. The CPU canary uses actual alias, safe encoder and public metric-reader APIs with synthetic histogram observations: four tests pass, CUDA stays uninitialized, but no live LLM/transfer/GPU result is implied. The stopped two-engine screen is not retrospectively passing. Different release/cache contracts need source checks. This development case is not a prospective demonstration of Scout yield, cost savings or a paper result.",
+  "evidence": [
+    {
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/v1/engine/output_processor.py",
+      "note": "Pinned output processor forwards P-side remote_prefill_cached_tokens, overriding the D cache count. Actual installed/public byte SHA256 e78c5af6b0db10c93f19af359d4cb003a82f7ddfde1ae2c58084a53a56d0adb4."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/outputs.py",
+      "note": "RequestOutput documents num_cached_tokens as prefix cache hits. Installed/public bytes match; source is evidence for metric meaning, not proof of a completed local transfer."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63693",
+      "note": "Known reported repetition-penalty mismatch under P/D, not an independently confirmed bug from our stopped screen. Owner evidence and all855.203s command wall of unsuccessful attempts are retained; selected B300/offline/eager route differs from reporter RTX5090 HTTP."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63693#issuecomment-6412874829",
+      "note": "AI-assisted independent B300/offline/eager observation on the pinned release and exact public Qwen weights. Same frozen cases, actual per-request NIXL histogram deltas and no-transfer local controls. Scoped self-reported native result, not official CI, root cause, trained accuracy/performance or a prospective policy comparison."
+    }
+  ],
+  "status": "validated"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "mxfp8-scales-are-generated-per-input",
+  "title": "Trace MXFP4/MXFP8 dynamic scale generation before forwarding static scales",
+  "applies_when": "Reviewing mxfp4_mxfp8_moe_quant_config, make_mxfp4_moe_quant_config, or the MXFP8 activation preparation path in vLLM.",
+  "lesson": "An accepted optional scale parameter is not proof that every backend supports precomputed activation scales. At d5301a4, the three production mxfp4_mxfp8_moe_quant_config calls omit a1_scale, a2_scale and block_shape. Their B12X/TRTLLM/CUTLASS backends map to kMxfp8Dynamic. The non-XPU _mxfp8_e4m3_quantize consumer asserts A_scale is None, per-token quantization is false, and block_shape is absent or [1,32], then generates scales from the actual input. The separate AITER static FP8 branch forwards its scales through mxfp4_w4a8_moe_quant_config. Online and Quark producers must be traced separately; names containing FP8 do not establish the same scale contract. A sentinel constructor test could prove an ignored argument, but cannot establish supported numerical corruption or justify passing static scales into this dynamic consumer.",
+  "avoid_when": "This is source-only counterevidence to a proposed missing-scale repair, not native quantization, model accuracy, all backends or general no-bug qualification. The helper still accepts unused arguments; no claim is made that arbitrary direct callers are well validated. Reopen with an actual supported static-scale producer reaching an MXFP8 backend under a documented contract, or a matching native numerical failure. Do not remove static FP8 scales from AITER or change unrelated quantizers using this advice. Core config/oracle/utils bytes were also unchanged at observed main 7b77ed5; producer coverage remains pinned to d5301a4.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/083fbac021348c2c7af8a7bc71ba18199d0dd7a4/vllm/model_executor/layers/fused_moe/config.py#L744-L769",
+      "note": "The constructor accepts optional scales but leaves them unset. At this revision the three MXFP8 oracle calls still omit those scales, and the non-XPU consumer still requires their absence. Use the caller and consumer to evaluate this observation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/model_executor/layers/fused_moe/utils.py#L408-L421",
+      "note": "Actual non-XPU consumer requires absent static scales and fixed MX grouping before calling dynamic quantization. No target code was executed for this review."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/model_executor/layers/fused_moe/oracle/mxfp4.py#L482-L495",
+      "note": "MXFP8 activation backends map to kMxfp8Dynamic; AITER_MXFP4_FP8 maps to a distinct static FP8 key."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/model_executor/layers/fused_moe/oracle/mxfp4.py#L2119-L2183",
+      "note": "Three MXFP8 constructor calls omit static activation scales. The adjacent AITER static-FP8 branch explicitly forwards them."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/model_executor/layers/quantization/online/mxfp4.py#L263-L306",
+      "note": "Online configuration names scale fields but initializes both to None and documents its fixed activation-key restriction."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d5301a4f5487db1d7e8d87daf7828225b95b1774/vllm/model_executor/layers/quantization/quark/quark_moe.py#L1623-L1658",
+      "note": "Quark's static-FP8 scheme requests the static activation key; this does not establish a supported static-MXFP8 route."
+    }
+  ],
+  "status": "counterexample"
+}

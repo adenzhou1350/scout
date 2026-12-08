@@ -1,0 +1,22 @@
+{
+  "id": "ranking-preview-is-not-complete-output",
+  "title": "Distinguish a saved ranking preview from the complete scored order",
+  "applies_when": "Replaying third-party retrieval artifacts or comparing reported MRR, Recall and budgeted context yield with a JSON field named top, results, preview or candidates.",
+  "lesson": "Read the producing harness before interpreting a rescore mismatch. A field's name is not its cardinality or scoring contract. Oko's published top field holds five paths, while canonical BCY packs the first twenty distinct files of the full order. Its replay recipe uses shown spans first, then stable descending-score candidates. Reconstruct only from the retained inputs and documented ordering; validate stored previews, full distinct-file counts and rank metrics before canonical budget scoring. Preserve an initial preview-only analysis as a diagnostic, not evidence that the author's result is wrong. Pin the evaluator, data and artifact revisions; verify identities and retain failures rather than dropping mismatched rows.",
+  "avoid_when": "Missing candidates, scores, tie order, paths or task identities may make exact reconstruction impossible; do not invent them or rerun a paid engine without authority. An independent file-order projection is not execution of the original retrieval engine or validation of its latency, API bills or model quality. Earlier agreement on three saved101-case subsets was not full345 canonical verification; the later three345-case positive-task rescore closes that coverage gap only. Neither is an untouched holdout, selective-retrieval qualification, a new leaderboard result or evidence of improved Scout conversion/cost. Match artifact versions and report labels: saved run1 corresponds to the older report's second-run row, not its first-run row.",
+  "evidence": [
+    {
+      "url": "https://github.com/bartlomein/oko/blob/7209f00f4711b7150e136c5bbfa98a98e6fac260/scripts/benchmark-public/replay/arb.py",
+      "note": "ranked() projects shown results/related spans followed by stable score-sorted candidates. run() saves top=paths[:5] plus shownSpans/candidates so the rest can be reconstructed offline. This is the adapter's source contract, not a new engine execution."
+    },
+    {
+      "url": "https://github.com/eyuansu62/agent-retrieval-bench/issues/1#issuecomment-6336189393",
+      "note": "Initial independent check matched4140 saved rank cells and12 trace2code BCY cells. The later full four-positive-task run on release5901e1ee/evaluator07014c98 covers three345-case runs and matches87 published cells:60 BCY,12 packing diagnostics,15 sensitivity cells. This is saved Oko0.5.0 output scoring only; no Jev/model/retrieval calls, live-engine cost verification or Scout policy result. Private case: docs/references/oko_saved_output_canonical_case.md."
+    },
+    {
+      "url": "https://github.com/eyuansu62/agent-retrieval-bench/pull/7",
+      "note": "Separate check at PR head6cbd3aa and artifact9a8094e: six0.5.0/0.9.1 details exports,8280 stored four-rank-metric cells,1035 old projection rows and62 published table values agree using the unchanged author script and evaluator07014c98. Retained our optional-metric KeyError and split-table parser failure; no model/Jev calls. Saved results only: newer development had seen full-run results, not an untouched holdout, engine/cost replication or Scout efficacy result."
+    }
+  ],
+  "status": "validated"
+}

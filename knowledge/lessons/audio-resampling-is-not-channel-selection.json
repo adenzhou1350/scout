@@ -1,0 +1,22 @@
+{
+  "id": "audio-resampling-is-not-channel-selection",
+  "title": "Check channel layout, PCM scale and resampler drain independently",
+  "applies_when": "Investigating load_audio_pyav, mono=False, packed PCM frames, resampling tails or backend-dependent audio waveform shapes in vLLM multimodal/media/audio.py.",
+  "lesson": "Resampling, downmixing, packed-to-planar interpretation and PCM normalization are separate operations. On vLLM main2f8e0de8, a real0.1s stereo PCM16 WAV through load_audio(backend=pyav) returned (1,8820) instead of (2,4410) at native rate with mono=False; resampling to22050 returned (1,2189) instead of (2,2205). The22050 and16000 mono cases also lost16 delayed samples. A local one-file replay of existing author PR56056 bd64e911 on this main passed all10 synthetic native CPU checks; unchanged main passed4 and failed6 waveform variants, with no skips/errors. Real PyAV18.0.0/FFmpeg was used, not a decoder mock. The candidate matched the flushed per-channel reference within1e-7 and native PCM exactly. Check already-closed unmerged author work as well as open PRs before proposing another repair: PR56056 already covers channel-preserving conversion, packed deinterleaving and final drain.",
+  "avoid_when": "Six failed variants are not six independent defects or a scored discovery-rate result. Baseline shape assertions failed before amplitude comparisons; do not claim all baseline value assertions executed. This is CPU component evidence on an explicit current-main replay with an older official8e2beaa3 CPU native binary, not exact author-head build, original full tests, HTTP/LLM/real-speech accuracy, throughput, GPU or complete PR qualification. The default CPU sandbox lacks these binary audio dependencies; an existing task-private venv is not an OS/network sandbox or authority to run unreviewed generated code. A closed PR alone neither proves rejection nor permits claiming its patch as new work. No model/output claims or publication permission follow from this advice.",
+  "evidence": [
+    {
+      "url": "https://pyav.org/docs/stable/api/audio.html#av.audio.resampler.AudioResampler.resample",
+      "note": "Official PyAV API documents format/layout/rate conversion and None as the flush input; the linked stable docs are older than the separately observed18.0.0 wheel."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/2f8e0de8f6f0fa86d88a56d79ea135422c8d1431/vllm/multimodal/media/audio.py",
+      "note": "Full original source: resampling selects mono irrespective of mono argument, native packed PCM is cast without normalization/deinterleaving, and no resampler flush is performed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/56056#issuecomment-6333345174",
+      "note": "Independent actual-source native CPU comparison,10 cases per arm, explicit author replay and environment boundaries; public compact shape probe. Existing author PR was closed unmerged, not a new competing PR."
+    }
+  ],
+  "status": "validated"
+}

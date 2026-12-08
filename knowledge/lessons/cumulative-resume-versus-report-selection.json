@@ -1,0 +1,22 @@
+{
+  "id": "cumulative-resume-versus-report-selection",
+  "title": "Separate cumulative experiment checkpoints from current report selection",
+  "applies_when": "An evaluator or research queue appends per-sample results, retries failures, and rewrites a details JSONL file after applying a keep-list, limit, reporting flag or narrower input-file list.",
+  "lesson": "Trace persisted records and scored rows separately. A subset or empty report must not compact away unselected completed trajectories or failed attempts and their costs. Bind effective policy/model/tool/provider/budgets and harness identity, plus actual sample/corpus contents, before dispatch or output mutation; an unchanged sample ID alone is insufficient. Reject unverifiable legacy or incompatible records with an explicit separate-file/reset route. Append attempts and atomically replace final compaction using a sibling temporary file. Recover only an incomplete unterminated tail; reject interior corruption. A retry journal's latest row per sample determines scoring, while prior attempts remain history/cost rather than extra denominator rows. A failed index preparation without cached=true is not a successful cold build. Exercise full-to-subset-to-full, empty selection, changed inputs, failed retries, interrupted writes and failed-prepare-to-successful-build chains through every public evaluator path. ARB's maintainer independently reproduced these cases and requested the fix; the proposed patch passes its full Linux suite offline with synthetic policies/providers.",
+  "avoid_when": "The cited patch is submitted, not merged. Fingerprints cover declared configuration and local harness/input bytes, not remote model weights or undeclared provider state. Single-writer checkpoint replacement is not a multi-file transaction or a power-loss durability guarantee. force intentionally discards history and must not be described as migration. A budget-prefix diagnostic is not a paid-policy counterfactual rerun; observed attempt costs belong separately. The original Windows suite retains fourteen shell/process/executable-mode failures and the first Linux sandbox lacked Git; the final full-suite pass used an authorized task-private native Linux environment, not that sandbox. No published pilot corruption, Scout conversion/cost advantage or paper result was established.",
+  "evidence": [
+    {
+      "url": "https://github.com/eyuansu62/agent-retrieval-bench/issues/14#issuecomment-6378468919",
+      "note": "Maintainer independently reproduced cumulative resume, incompatible identity reuse, interrupted compaction, retry denominator, and failed-prepare accounting defects; explicitly requested offline regression fixes. This does not establish that published pilot results were affected."
+    },
+    {
+      "url": "https://github.com/eyuansu62/agent-retrieval-bench/blob/d98b972b4ee6c4aae0d719e08ca239ade16747b3/src/agent_retrieval_bench/closed_tool_eval.py",
+      "note": "Proposed exact source separates cumulative persistence and selected scoring, fingerprints compatible inputs, retains failed attempts, deduplicates report rows and selects an available cold index build. Recheck current upstream before applying this advice."
+    },
+    {
+      "url": "https://github.com/eyuansu62/agent-retrieval-bench/pull/16",
+      "note": "Ready proposal at d98b972; native Linux baseline363/candidate384 passed with one original skip each; candidate74 passing subtests. Windows candidate355 passed/16 skipped with the same14 baseline failures. Authored offline controls and full project tests, no model/GPU calls. Private summary: docs/reproductions/closed-tool-cumulative-resume."
+    }
+  ],
+  "status": "validated"
+}

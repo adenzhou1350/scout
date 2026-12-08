@@ -1,0 +1,22 @@
+{
+  "id": "measured-rate-is-not-a-physical-ceiling",
+  "title": "Keep empirical service rates separate from physical capacity bounds",
+  "applies_when": "Estimating kernel headroom from a GPU specification, bandwidth microbenchmark, GEMM rate or fitted service curve; checking B300/HGX precision, sparsity and per-GPU versus system totals.",
+  "lesson": "A conditional time lower bound needs necessary work for the permitted algorithm family and an applicable upper resource capacity. A measured rate is instead an achieved reference conditioned on shape, cache, precision, clocks and execution mode. Keep these values separate; an observation faster than the model predicts is evidence to revisit the model, not proof of exceeding hardware limits. Use resource-specific analysis to select the next experiment, then validate the production workload.",
+  "avoid_when": "Do not substitute current implementation traffic for an algorithmic minimum, use nominal-clock or sparse low-precision peaks as unconditional dense bounds, label cache-resident traffic as DRAM bandwidth, or treat a maximum of resource times as proof that an executable schedule attains it.",
+  "evidence": [
+    {
+      "url": "https://docs.nvidia.com/nsight-compute/ProfilingGuide/",
+      "note": "Official resource and Roofline analysis distinguishes hardware capacity, achieved utilization and memory hierarchy. This supports the modeling distinction, not a measured rate or optimality claim for any particular device or kernel."
+    },
+    {
+      "url": "https://dam-cdn.nvd.orangelogic.com/AssetLink/1k0p832eq8r5ca0u5383ie5o4tp3bst1.pdf",
+      "note": "Blackwell Ultra datasheet 4169750, Oct25, printed page 5: the HGX B300 column's individual-GPU FP16/BF16 value is 4.5 PFLOPS; footnote 2 makes dense half of that sparse specification, or 2.25 PFLOPS. The neighboring GB300 column and eight-GPU totals have different scope. These are vendor nominal figures, not a clock-qualified upper bound or attained rate for an observed UUID."
+    },
+    {
+      "url": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "note": "The HGX B300 eight-GPU table reports 36 sparse BF16 PFLOPS; its footnote also halves sparse to dense. Dividing by eight gives the same nominal 2.25 dense PFLOPS per GPU. Preserve document revision and SKU conditions; do not mix the Rubin table's dense footnote with the separate Blackwell table, or use this arithmetic to certify a device-specific time floor."
+    }
+  ],
+  "status": "validated"
+}

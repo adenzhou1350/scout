@@ -1,0 +1,26 @@
+{
+  "id": "juicefs-quota-merge-reload-cursor",
+  "title": "JuiceFS quota updates must preserve pending reload callbacks",
+  "applies_when": "JuiceFS quota feature enablement changes persisted format while a long-lived metadata client has older cached storage settings and registered reload callbacks.",
+  "lesson": "Read current stored state inside the backend transaction and merge only the requested feature; preserve unrelated settings and unknown fields. Publishing the entire latest document into the local cache can hide a pending Bucket change from reloadFormat comparison. The locally qualified repair publishes only the requested feature with CAS, leaving unrelated cache changes for the existing callback path. Keep the existing usage-scan condition: the first transactional change flag is not equivalent to a client needing a fresh scan. The initial candidate passed focused checks but failed retained sustained-inode tests on all three backend representatives; the repaired candidate passed both the focused and existing metadata entries.",
+  "avoid_when": "JuiceFS-scoped, locally qualified evidence from a pending PR, not a cross-framework default. Do not prescribe CAS or raw JSON for unrelated APIs, claim general config-writer serialization or retrofit old clients. The first callback fixture was nondiscriminating because nil Tiers normalization caused a separate difference; explicit normal tiers produced a failing predecessor control. No full metadata matrix, physical object/FUSE result, Redis runtime-error rollback, model benefit or PR conversion claim.",
+  "evidence": [
+    {
+      "url": "https://github.com/juicedata/juicefs/pull/7834",
+      "note": "Proposed nine-file repair with shared regression tests. Exact source qualified on representative Redis/SQLite/Badger Linux paths; upstream CI/review/merge still pending."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/e7b31f3124f053905ae6c07fb2264ba05e2dc051/pkg/meta/base.go",
+      "note": "reloadFormat compares the published format with stored state before invoking registered callbacks. Source semantics, not independent model-selection efficacy."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/e7b31f3124f053905ae6c07fb2264ba05e2dc051/pkg/meta/quota.go",
+      "note": "Original feature enablement passes the client snapshot to doInit; the existing usage-scan behavior must remain covered."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/e7b31f3124f053905ae6c07fb2264ba05e2dc051/pkg/fs/fs.go",
+      "note": "FileSystem.HandleQuota reaches the metadata operation; long-lived SDK callers make reload-observer behavior relevant. No complete Java native SDK run."
+    }
+  ],
+  "status": "validated"
+}

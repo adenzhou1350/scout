@@ -1,0 +1,26 @@
+{
+  "id": "native-decode-ragged-layout-coupling",
+  "title": "Native decode must align Q, weights and per-request causal bounds",
+  "applies_when": "Reviewing sparse-attention indexer native-width eligibility, ragged decode metadata or per-request packing.",
+  "lesson": "At peer59421 head c5a1ecb7, native eligibility checks the step maximum/cap but not positive shorter requests. The native bound subtracts max_decode_len; ROCm packs Q per request while weights[:num_padded_tokens] remains in token order. Report64855 provides a matching ragged-step mechanism and an author-owned fallback patch. When widening native decode, inspect all coupled row layouts and each request's causal bound, including uniform and zero-length tail-padding controls.",
+  "avoid_when": "Our evidence is exact-source review only. MI355X reproduction, model results and patch belong to report64855's author; no independent CUDA/ROCm/model/performance qualification or whole-PR approval was done. Follow author work and changed exact heads before another probe or competing fix. Passing uniform steps does not qualify ragged steps; do not generalize safety of tail padding to arbitrary interior zero-length requests.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/64855",
+      "note": "Author report, reproduction and fallback proposal; GPU claims are secondary."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/c5a1ecb72790ab6077464b0d11c360c72c61a5ef/vllm/v1/attention/backends/mla/indexer.py",
+      "note": "Read native eligibility and native versus flattened context-bound construction."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/c5a1ecb72790ab6077464b0d11c360c72c61a5ef/vllm/v1/attention/ops/rocm_aiter_mla_sparse.py",
+      "note": "Read Q packing and unchanged token-order weights slice."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/59421#issuecomment-6540795826",
+      "note": "Published/read-back scoped source-only cross-review; not native execution."
+    }
+  ],
+  "status": "hypothesis"
+}

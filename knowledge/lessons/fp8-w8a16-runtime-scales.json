@@ -1,0 +1,14 @@
+{
+  "id": "fp8-w8a16-runtime-scales",
+  "title": "FP8 W8A16 fallback activation-scale contract",
+  "applies_when": "FP8 MoE MARLIN/CPU quant-config selection.",
+  "lesson": "MARLIN and CPU build W8A16 runtime configs here and omit a1/a2 scales; CPU_W8A8 separately forwards a1_scale. Check runtime precision before calling an omitted checkpoint activation scale corruption.",
+  "avoid_when": "Source contract only. Trace caller and selected backend; no numerical/model or all-caller correctness guarantee.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6e628b66ab60519d0ced0dd58c2c50d573e41758/vllm/model_executor/layers/fused_moe/oracle/fp8.py#L759-L778",
+      "note": "Separate W8A8 and W8A16 factory branches; not GPU execution."
+    }
+  ],
+  "status": "counterexample"
+}

@@ -1,0 +1,58 @@
+{
+  "id": "cache-effective-device-identity",
+  "title": "Resolve the effective device before capability caching or CUDA stream dispatch",
+  "applies_when": "A capability, current_stream, tensor factory or kernel-dispatch helper uses an implicit device, especially when tensors may be on a noncurrent device or the enclosing construction context can change.",
+  "lesson": "First establish whether a supported caller can change the current device or pass a noncurrent-device tensor; a hypothetical arbitrary device switch is not production reachability. A no-argument cache stores the first current-device answer, not a device-independent fact. Resolve the actual device index before the per-device cache and route tensor-dependent dispatch from the tensor's device when that caller contract permits it. Test both switch orders with differing capabilities, explicit-device calls, cache reuse and the non-CUDA fallback. CUDA current-stream state is also per device: current_stream() queries the process's current device, not the input tensor's device. Use distinct nondefault streams on two devices to expose that mismatch; default stream handles alone can hide it. Check same-device and explicit-stream controls and record the backend's device_id with the stream. A mocked query or intercepted launch can establish selection semantics; keep native operator qualification separate.",
+  "avoid_when": "A one-device-per-rank worker can deliberately set its current device before model construction and use no-argument stream queries throughout that rank. TP across processes alone does not establish a noncurrent-device call. Inspect initialization and actual consumers before proposing a fix; changing one stream argument may leave current-device native allocations or graph capture inconsistent. Even homogeneous GPUs can have different current streams. A stable CUDA ordinal is a process-local identity, not a portable hardware profile or live resource allocation. Simulated capability queries do not prove mixed-hardware execution, PDL compatibility or performance. Real Torch stream selection with the final backend call intercepted is not TileLang kernel numerical or launch-context qualification. A device-scoped query alone does not establish that the native context, allocations and kernel handles agree. Preserve explicit caller streams; CPU, no-tensor and mixed-device input paths need their own contracts.",
+  "evidence": [
+    {
+      "url": "https://docs.pytorch.org/docs/2.14/tensor_attributes.html#torch.device",
+      "note": "torch.device is also a context manager that sets the default allocation device. Unlike torch.cuda.device, it affects device-less factories; an explicit non-None device overrides it. Inspect the enclosing caller before treating torch.empty without device= as CPU allocation. Documentation only, not an operator or GPU test."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/432b1003f8ea7c871750f27bc82815a7ad0252d5/vllm/model_executor/model_loader/base_loader.py#L64-L85",
+      "note": "BaseModelLoader.load_model constructs target_device and runs create_model inside with target_device; create_model invokes initialize_model. The AMD DeepseekV4Model's implicit topk/candidate-buffer factories therefore inherit that construction context on this path. Missing device= alone is not a supported CPU-buffer defect; alternative loaders need separate inspection. Static caller evidence, no native ROCm run."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/blob/04935caeba8bc17ca162eee0497858c192ecc715/flashinfer/experimental/cake_dsa_train/csrc/cake_dsa_h64_train/sm_103a/cake_dsa_h64_train_5b1accdf3cbb4915bed7_binding.cu#L618-L620",
+      "note": "Run constructs ScopedCudaDevice from the input device before attribute caching. Its constructor checks cudaSetDevice success and restores the previous device. An isolated cache excerpt misses this guard; source evidence refutes that missing-selection premise, not all cached errors or CUDA correctness."
+    },
+    {
+      "url": "https://github.com/InternLM/lmdeploy/blob/110965c7706bbbeb31e21df5d7ef2531fe01c935/lmdeploy/pytorch/kernels/cuda/utils.py#L60-L64",
+      "note": "The original supports_pdl has a no-argument lru_cache and queries the current CUDA device, exposing the stale-answer mechanism after a device switch."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/lmdeploy/blob/7f899b5e06e1020753cf7d9e60c9e78204af5bac/tests/pytorch/kernel/test_cuda_kernel_utils.py",
+      "note": "Proposed, unmerged fix includes seven CPU regressions using the real standalone utility module with mocked backend/device queries. Tests cover both switch orders, explicit device indices, property-cache reuse and non-CUDA fallback. They are not native mixed-GPU or operator performance evidence."
+    },
+    {
+      "url": "https://github.com/pytorch/pytorch/blob/v2.11.0/torch/cuda/__init__.py#L1178-L1193",
+      "note": "The exact Torch API documents device=None as the current CUDA device and passes the resolved device index to _cuda_getCurrentStream; it does not infer a tensor device."
+    },
+    {
+      "url": "https://github.com/tile-ai/tilelang/pull/3359#issuecomment-5956886017",
+      "note": "Contributor-tested exact PR wrapper methods on two RTX5090s with Torch2.11 native tensors/streams: both noncurrent-device cases select the other device's stream; same-device, explicit-stream and device-scoped controls agree. Final backend calls were intercepted. No compiled TileLang kernel, numerical qualification, full current-main build or author acceptance is claimed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/a608b6e6e05f4b309f77981f010e93c2caa1c677/vllm/v1/worker/gpu_worker.py#L445-L501",
+      "note": "This worker resolves its local visible GPU and sets the accelerator current device before distributed initialization. It supplies a concrete current-device-affinity precondition, not proof that all later extensions or calls preserve it."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/a608b6e6e05f4b309f77981f010e93c2caa1c677/vllm/models/deepseek_v41/amd/mono_decode.py#L60-L103",
+      "note": "The mono integration documents and caches one runner per TP rank, passes its device into DSV41MonoLayer and uses rank-local collective peer memory. TP is not evidence that a supported call changes the current device inside that process. Pinned-source countercondition only; no native AMD execution or blanket no-bug verdict."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/bde4d001130e5112d984ba99f0546e22c09e1a89/vllm/multimodal/video_decoders/pynvvideocodec.py#L273-L284",
+      "note": "The stream helper changes the device before saving previous_stream. That saved stream therefore belongs to the target device; resetting it alone does not establish restoration of the caller device. Inspect the actual decoder-slot producer and both device streams on normal/error exit, not an arbitrary fake backend. Source mechanism only; no codec, model or general backend qualification is asserted here."
+    },
+    {
+      "url": "https://docs.pytorch.org/docs/2.14/generated/torch.cuda.StreamContext.html",
+      "note": "Torch provides its own CUDA stream-selection context. Prefer checking the installed implementation's entry/exit behavior before maintaining a separate device/stream restoration stack. This API reference does not establish that every codec, dependency version or graph-capture use is compatible."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5ea8301982648ac444ea01368ecb1b064f6de7bc/.buildkite/test_areas/misc.yaml",
+      "note": "Delivery check: test_video.py has cpu_test; the GPU multimodal command selects not cpu_test, so an appended two-device regression is not covered there. A private explicit L4/two-device node now passes current-main scoped pre-commit/mypy/tethering, not actual CI. Earlier B300 real-decode 1P/1F to2P and contributed tests2P/2F to4P use the same affected Python/test bytes; this is historical Torch2.14 component/codec evidence, not an LLM regression or current native build. See docs/reproductions/pynv-stream-state/README.md; no PR/human review claimed."
+    }
+  ],
+  "status": "validated"
+}

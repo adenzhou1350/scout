@@ -1,0 +1,26 @@
+{
+  "id": "shared-constructor-guard-supported-subclass",
+  "title": "Pair a shared-constructor rejection with its supported subclass control",
+  "applies_when": "Adding a configuration guard to a base class whose subclasses share construction but override the feature implementation, such as CPUOffloadingSpec and TieringOffloadingSpec.",
+  "lesson": "Trace subclass constructors and feature implementations before placing a guard in their shared parent. A direct canonical_layout rejection in vLLM CPUOffloadingSpec also rejects its TieringOffloadingSpec subclass, which actually implements canonical worker layout. Keep the guard on the resolved configuration, explicitly declare support for the implementing subclass, and pair default/explicit CPU rejection with real factory construction of the supported Tiering configuration. The full native factory suite with identical tests gave baseline48pass+2expectedCPU failures, initial overbroad candidate49pass+1Tiering failure, and revised candidate50pass. The extra positive control catches a regression the earlier49-case suite missed.",
+  "avoid_when": "This is a retained controller-written draft counterexample, not a defect introduced by upstream or an independent prospective discovery. Construct real configs/factories; a class-name comparison or a mocked accepted constructor alone does not prove worker support. Factory construction does not qualify actual canonical tensors, tier storage, model output, GPU kernels, serving, performance, complete CI or PR readiness. A subclass must opt in only after its actual implementation supports the contract. Broader inherited APIs need separate evidence. Final publication recheck found open PR63747 by Ondre119 covering the same configuration/capability guard, subclass controls, CI and docs. Our human-reviewed patch was retained but not signed, pushed or published as a competing PR. Our B300/Qwen evidence belongs to our unpublished bytes; PR63747 macOS/OPT results remain author-reported, not our exact-head reproduction. Recheck current source before any new work on this item.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ffcabb8c7ab3e066e1c77b55d7673e5d08cf26cc/vllm/v1/kv_offload/cpu/spec.py",
+      "note": "Common constructor under review; the broad initial guard was our unpublished draft, not this upstream file."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ffcabb8c7ab3e066e1c77b55d7673e5d08cf26cc/vllm/v1/kv_offload/tiering/spec.py",
+      "note": "Tiering inherits CPU construction and implements canonical_layout in create_worker. Retained three-arm native factory result: docs/reproductions/cpu-canonical-backend-guard/."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63718",
+      "note": "Upstream requested unsupported-spec rejection and docs corrections. No upstream contribution, merge or generalized measured benefit is asserted by this advice."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/63747",
+      "note": "Final duplicate check inspected open head8754141da4b3d39d4240cff44db9ab938e611222. Same configuration-contract scope; no competing PR or public validation comment was sent. Different capability spelling/error wording does not establish novelty."
+    }
+  ],
+  "status": "validated"
+}

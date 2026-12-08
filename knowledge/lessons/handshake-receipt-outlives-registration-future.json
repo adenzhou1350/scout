@@ -1,0 +1,22 @@
+{
+  "id": "handshake-receipt-outlives-registration-future",
+  "title": "Completed registration is distinct from first handshake receipt",
+  "applies_when": "Investigating duplicate ConnectMsg in vLLM P2PSession, especially when _pending_registration is cleared on completion while _send_ready means the peer acknowledged our metadata. Also use this specific caller check before repairing NixlTransport map replacement.",
+  "lesson": "At vLLM7f56f453, duplicate admission checks _send_ready or an in-flight registration future. After local registration completes, the future is cleared while a delayed peer ConnectAck leaves _send_ready false; a second ConnectMsg is accepted again. Extend the existing real-session handshake test across incomplete/completed registration, without setting private session fields. Original17-case handshake selection gives16pass/1fail, with the completed-before-peer-ack case failing. A private explicit receipt flag fixes that case, retains142 full session tests and18 manager controls, and makes both immediate/deferred registrations reject a second ConnectMsg over real localhost ZMQ. Both real-wire baseline cases fail; both candidate cases pass. The data transport remains the upstream FakeDataTransport: this proves a control-protocol window, not NIXL resource corruption.",
+  "avoid_when": "The original map-overwrite/leaked-handle lead is not proven as ordinary supported re-registration: manager duplicate-peer admission and teardown/reap must be traced separately. Do not change ACK-first semantics or infer that sending and receiving readiness are the same state. No actual NIXL/UCX/RDMA transfer, leaked descriptor, end-to-end LLM deployment, performance or full official CI was tested here. The runtime reuses0f6b2619 native/other package modules with the complete50-module current kv_offload subtree and current project test/fixture source; this is selected Python component qualification, not a rebuilt7f56 wheel. A single passing known-flaky reconnect control does not resolve issue63740. Candidate remains unpublished pending relevance/integration and its own human line review. This owner-refined Scout lead is not a blind/prospective efficacy result or a new shared default policy.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/7f56f453ede3fabd7311dcb6099ca6b6d8c49770/vllm/v1/kv_offload/tiering/p2p/session/session.py#L578-L665",
+      "note": "Duplicate guard, clearing the completed registration, and separate peer-ack send readiness. Same file bytes still observed at current20bf65ad."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/7f56f453ede3fabd7311dcb6099ca6b6d8c49770/tests/v1/kv_offload/tiering/p2p/test_sessions.py#L508-L524",
+      "note": "Existing deferred-registration duplicate test and ACK-first ready control. Reuse its helpers/real constructors; local result docs/reproductions/vllm-p2p-duplicate-connect/."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/7f56f453ede3fabd7311dcb6099ca6b6d8c49770/vllm/v1/kv_offload/tiering/p2p/data/nixl.py",
+      "note": "Initial transport-map hypothesis led to the caller audit. No real data-plane leak or ordinary reconnect failure is claimed."
+    }
+  ],
+  "status": "validated"
+}

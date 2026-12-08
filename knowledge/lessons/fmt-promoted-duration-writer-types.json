@@ -1,0 +1,18 @@
+{
+  "id": "fmt-promoted-duration-writer-types",
+  "title": "Check all caller types when widening a duration writer",
+  "applies_when": "Reviewing fmtlib/fmt include/fmt/chrono.h duration_formatter, promoted nonnegative duration magnitudes, narrow integer day counts, or -Wsign-conversion failures after changing an internal writer parameter.",
+  "lesson": "A promoted magnitude fixes narrow day counts but does not change every caller's return type. In author-owned fmt PR5003 head068504740a6017b964f22eb7b340bff9a447ba95, days() and write() take the unsigned promoted rep, while hour(), hour12(), minute() and second() still return the original signed Rep. The actual Linux CI log reports implicit sign conversion at these calls. An independent Linux x86-64 GCC12.2/libstdc++ C++11 header-only probe formats ordinary negative seconds as both char and wchar_t: base f87a75e compiles with -Wsign-conversion -Werror, the peer head fails, and a reviewed experimental write(Value) member template compiles and runs. The experimental variant also removes the redundant days() cast requested by the maintainer. The same unchanged42-case chrono-test.cc gives40 passes/2 day-regression failures on the base, then42 passes on both peer and experimental variants. Keep the original author's ownership and offer evidence on their PR rather than opening a competitor. Recheck the current head and actual CI before repeating the probe.",
+  "avoid_when": "The member-template suggestion is an independently checked option, not an accepted upstream repair or proof that every compiler/ABI accepts it. Only the chrono target and a small strict probe ran; Japanese/Spanish locale paths were unavailable despite GoogleTest counting their containing tests as passed. No full CMake matrix, Clang/libc++, ASan/UBSan, throughput, production use case for narrow-day durations, Scout conversion gain or paper result was established. A source-pinned manual peer check has no automatic Scout discovery attribution. Reevaluate changed source and caller types; don't remove checked range conversion or silence the warnings.",
+  "evidence": [
+    {
+      "url": "https://github.com/fmtlib/fmt/blob/068504740a6017b964f22eb7b340bff9a447ba95/include/fmt/chrono.h#L1651-L1731",
+      "note": "Exact peer header shows unsigned promoted rep, signed original Rep return values for time fields and write(rep). Source alone does not prove compiler/runtime behavior."
+    },
+    {
+      "url": "https://github.com/fmtlib/fmt/pull/5003#issuecomment-6549192686",
+      "note": "Owner's independent GCC12.2 strict-compile control, actual42-case chrono tests and experimental member-template suggestion, with explicit missing locale and compiler/full-CI limits. Not our PR, an upstream acceptance or a production workload."
+    }
+  ],
+  "status": "counterexample"
+}

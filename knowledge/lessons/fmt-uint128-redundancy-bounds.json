@@ -1,0 +1,26 @@
+{
+  "id": "fmt-uint128-redundancy-bounds",
+  "title": "Prove the integer fast path and measure the complete formatter",
+  "applies_when": "Reviewing fmtlib/fmt include/fmt/format.h count_digits(native_uint128), do_format_decimal,19-digit chunks, oversized output buffers, or the proposed UInt128 division/counting optimizations in issue5006.",
+  "lesson": "At09a606d17a2c5c2a7a295f873f67d626264d2181, after division by10^19 a remaining high64 part implies the original value>=2^64*10^19>10^38; native unsigned128 is below10^39, so that branch can return39 without another division. The final64-bit decimal writer already returns the digit start, so a caller can return it without recounting. The combined two-shortcut prototype matched an independent repeated-/10 reference for20,498 unique values in each arm, including boundaries, signed/unsigned/wide/padding/oversized-buffer cases and constexpr controls. GCC12.2 UBSan reported no diagnostic; the same unchanged original format-impl/format targets passed25+153 cases per arm. The suggested reciprocal-multiply division was NOT implemented. In a fixed four-block base/candidate/candidate/base format_to microbenchmark, median speedup was1.047x uniform128,1.050x upper39-digit,1.013x uint64-fit. Uniform128 bootstrap95% lower1.01376 missed the preselected>1.02 gate, so no qualified performance PR or additional timing blocks were produced. Return scoped evidence to the issue author; do not turn an author's idea into a competing claim of discovery.",
+  "avoid_when": "This is not all2^128 inputs, a full CMake matrix, other compilers/CPUs, application throughput, a replication of the author's14.6%/24.8%, or an isolated attribution to either shortcut. The host was shared with one CPU quota and no affinity/frequency isolation. Four-block bootstrap intervals describe this small sample, not broad performance guarantees. First direct-link setup omitted the project's output_redirect implementation; the exact original test helper was added once, without target/test changes. The initial curated lookup was unrelated; owner-context retrieval was late and returned none. Preserve those preparation costs and the failed performance gate. Manual peer exploration is not automatic Scout discovery or policy/PR-conversion evidence. Recheck changed source and existing author work before reopening; passing a reference or reading this card does not authorize execution or publishing.",
+  "evidence": [
+    {
+      "url": "https://github.com/fmtlib/fmt/blob/09a606d17a2c5c2a7a295f873f67d626264d2181/include/fmt/format.h#L1296-L1307",
+      "note": "Exact original digit-count branch and its unsigned128/chunk bound. This is the arithmetic source anchor, not a benchmark or universal compiler qualification."
+    },
+    {
+      "url": "https://github.com/fmtlib/fmt/blob/09a606d17a2c5c2a7a295f873f67d626264d2181/include/fmt/format.h#L1437-L1483",
+      "note": "The original complete decimal writer returns the output start. The prototype preserves that contract for oversized buffers; the full independent reference remains a finite check."
+    },
+    {
+      "url": "https://github.com/fmtlib/fmt/issues/5006#issuecomment-6549394553",
+      "note": "Independent partial implementation, scoped original-test/reference checks and paired performance evidence returned to the original issue. No competing PR, author benchmark replication or accepted repair."
+    },
+    {
+      "url": "https://gist.github.com/adenzhou1350/be18f476f4dfb1d939bf86f738a8c8a6",
+      "note": "Public exact benchmark/reference source, source-bound two-shortcut patch,16 raw ordered samples/checksums, aggregation method and failed preselected performance gate. No private runtime configuration or downloaded library source is included."
+    }
+  ],
+  "status": "validated"
+}

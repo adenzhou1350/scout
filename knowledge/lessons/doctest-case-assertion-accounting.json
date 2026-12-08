@@ -1,0 +1,22 @@
+{
+  "id": "doctest-case-assertion-accounting",
+  "title": "doctest native XML separates cases, assertions and source locations",
+  "applies_when": "Accounting native C++ doctest 2.4.12 results, especially FastFloat basictest.cpp or proposed test-count/coverage claims from its JUnit output. This is reporter and controlled C++ execution evidence, not parsing performance or a readiness rule.",
+  "lesson": "The observed doctest2.4.12 JUnit reporter uses p.numAsserts for tests. FastFloat PR416 head784cd670 and merge base cdc385d0 each passed unchanged json_fmt and basictest C++20/forced constexpr/UBSan builds on GCC11.5. basictest has24 emitted cases and8045 reported successful assertions. Two issue19 cases have different source lines; keep actual filename/line/name identities rather than deduplicating names or inventing order-based IDs. Native XML has separate case/assertion terminals. A real framework fixture has1pass/1failed case/1skip, with2failed assertions in the failing case. The opt-in owner native tool supports doctest-xml, owns fresh reporter paths, checks totals and exact expected locations, and keeps unknown unsupported semantics as null accounting. Exported Linux and native Windows accounting/runner tests passed with platform skips.",
+  "avoid_when": "Only doctest2.4.12 ordinary CHECK/REQUIRE assertions, subcase expressions and explicit skips are qualified here. Exceptions, messages, expected-failure decorators, changed options/versions, missing outcomes and incomplete reports remain unknown. Reported successful assertion totals can lack individual expression records; they are not independently witnessed assertions or extra test cases. No full CMake/supplemental/CI, clang/ARM/all-input correctness, performance, discovery recall, conversion, total-cost savings or paper effect follows. Models cannot authorize native execution.",
+  "evidence": [
+    {
+      "url": "https://github.com/lemire/doctest/blob/dfb11445b941a75813c26aa9184f08c6ce774615/doctest/doctest.h",
+      "note": "Exact observed2.4.12 reporter implementation: JUnit tests=p.numAsserts; native XML has OverallResultsAsserts and OverallResultsTestCases. Skips and source locations retain separate units."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/784cd670c3bb50162ed8ccdd17e7bc9a43af2b90/tests/basictest.cpp",
+      "note": "Unchanged complete translation unit: independently24case/8045assertion native result on both arms; duplicate issue19 names have different lines. GCC11.5/C++20/forced constexpr/UBSan only, not all project tests or author benchmarks."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/pull/416#issuecomment-6547560936",
+      "note": "Exact-head independent C++20/constexpr/UBSan correctness feedback, with case/assertion units and direct-build/supplemental/compiler/performance limits disclosed. No competing implementation."
+    }
+  ],
+  "status": "validated"
+}

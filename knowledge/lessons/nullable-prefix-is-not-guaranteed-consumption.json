@@ -1,0 +1,22 @@
+{
+  "id": "nullable-prefix-is-not-guaranteed-consumption",
+  "title": "A nullable regex prefix does not guarantee consumption",
+  "applies_when": "A regex capability validator walks parser nodes until a consumer and assumes unrecognized wrappers or a possibly consuming branch cannot hide a leading anchor.",
+  "lesson": "Distinguish possible consumption from guaranteed consumption. On vLLM90c4a1a7 with outlines_core0.2.14, validate_regex_is_buildable accepts (?:^a)*?b, (?:^a)*+b and a?^b, but the actual native Index constructor rejects them because an anchored universal start state does not exist. The greedy anchored form is already rejected; the anchor-free lazy form passes both. Follow every supported repeat variant and nullable alternative before deciding a later anchor is past the first consumed character. A maximum-zero repetition is unreachable, unlike an optional one. Use the real pinned backend as a control, not only another traversal helper. Merged PR60359 repaired unsupported-feature traversal, not this separate prefix walk; its claim that the latter errs only toward rejection is contradicted by these native controls.",
+  "avoid_when": "The backend's regex dialect, not Python parser acceptance, determines support. Atomic groups fail native DFA construction even without anchors; our first owner-written acceptance expectation was wrong and its failed run is retained. Do not simply remove that case or call every native failure an anchor failure. The local follow-on patch now has a33-case CPU module comparison including real pinned Qwen3-0.6B through the existing LLM fixture (base22 pass/11 fail; patch33 pass). CPU native binaries are from a separately identified official older build with unchanged native inputs. This is not HTTP/GPU testing, a fresh binary build, human review, upstream publication, performance or prospective selector benefit. A tiny vocabulary alone does not establish full model-entry behavior; retain that distinction.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/90c4a1a73eecea0428ee4303ad96c9fdeaac3f80/vllm/v1/structured_output/backend_outlines.py",
+      "note": "Prefix traversal handles MAX_REPEAT but omits MIN_REPEAT/POSSESSIVE_REPEAT and stops after a subpattern which can consume rather than one guaranteed to consume."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/60359",
+      "note": "Merged repair changes _check_unsupported and explicitly leaves the separate prefix helper unchanged. Read the affected helper, not merely an overlapping issue title."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/60359#issuecomment-6325153226",
+      "note": "Independent current-main native Python3.12/Torch2.14 CPU validation versus actual outlines_core0.2.14 Index; greedy, lazy, anchor-free and nullable-prefix controls. No HTTP/model claim."
+    }
+  ],
+  "status": "validated"
+}

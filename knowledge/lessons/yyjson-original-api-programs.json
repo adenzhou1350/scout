@@ -1,0 +1,34 @@
+{
+  "id": "yyjson-original-api-programs",
+  "title": "Reuse complete original yyjson C API programs before inventing a test harness",
+  "applies_when": "Investigating yyjson Pointer/Patch or mutable-value API behavior with a supported C compiler and the exact target sources.",
+  "lesson": "At 2c9c76a, GCC12.2/C99/O2 ran all12 original test programs across retained4 and newly completed8, without source/assertion changes. The complete original668-file corpus was provided to the new data-dependent programs. Pointer and Patch separately passed UBSan/O1/no-recover. Reuse qualification_source_bundle.py: one whole code-file bundle258432 bytes and one whole corpus bundle874082 bytes each fit the persistence limit; extract them to fresh /tmp roots and supply the original YYJSON_TEST_DATA_PATH compile definition. The largest original fixture1345511 bytes fits cpu-cpp runtime16MiB, although it would not fit persistent /work. No fixture was split/reconstructed and no guard/image was changed. Original source/corpus hashes were unchanged after both commands. Confirm feature macros and preserve compiler/program exits. Empty stdout means an executable exited zero, not a counted set of assertions. Literal recipes and prior failures are retained.",
+  "avoid_when": "These are combined direct-compiler observations at one revision, not one CMake/CTest/CI run, proof every fixture was read, exhaustive safety, a new defect or performance evidence. fr_FR is absent: original test_number silently falls back, so comma-decimal locale coverage remains unverified; exhaustive all-float mode is disabled by the original default. Distinguish archive/persistence bytes, expanded file bytes, runtime RLIMIT and total/tmp limits for the exact profile. Default CPU has a different runtime cap; never generalize cpu-cpp16MiB to it, split fixtures to evade a limit or persist oversized outputs. Native capability grants no generated-code authority. Use actual API/test locations rather than license/macro-only windows, retaining earlier results. Owner saw merged PR320 move-into-own-child metadata; check existing author work. No model efficacy, PR conversion, recall or total-cost saving is established.",
+  "evidence": [
+    {
+      "url": "https://github.com/ibireme/yyjson/blob/2c9c76a4b6acda1931c7d8bef05a91f2a759302d/CMakeLists.txt",
+      "note": "Original test target source/link composition and TEST_DATA_PATH definition; direct compilation did not test CMake itself."
+    },
+    {
+      "url": "https://github.com/ibireme/yyjson/blob/2c9c76a4b6acda1931c7d8bef05a91f2a759302d/src/yyjson.c",
+      "note": "Unmodified production source used by all recorded native programs; new research windows target actual Patch definitions."
+    },
+    {
+      "url": "https://github.com/ibireme/yyjson/blob/2c9c76a4b6acda1931c7d8bef05a91f2a759302d/src/yyjson.h",
+      "note": "Public API contracts and default enabled features; callers must satisfy documented ownership/preconditions."
+    },
+    {
+      "url": "https://github.com/ibireme/yyjson/blob/2c9c76a4b6acda1931c7d8bef05a91f2a759302d/test/test_json_pointer.c",
+      "note": "Complete original test program passed both baseline and UBSan; not an independent new oracle."
+    },
+    {
+      "url": "https://github.com/ibireme/yyjson/blob/2c9c76a4b6acda1931c7d8bef05a91f2a759302d/test/test_json_patch.c",
+      "note": "Complete original Patch program passed both commands; assertions were not edited."
+    },
+    {
+      "url": "https://github.com/ibireme/yyjson/blob/2c9c76a4b6acda1931c7d8bef05a91f2a759302d/test/test_number.c",
+      "note": "Original locale change ignores setlocale failure and disables exhaustive all-float by default. The corpus-backed executable passed, but fr_FR was unavailable."
+    }
+  ],
+  "status": "validated"
+}

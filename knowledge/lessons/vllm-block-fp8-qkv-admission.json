@@ -1,0 +1,26 @@
+{
+  "id": "vllm-block-fp8-qkv-admission",
+  "title": "Check block-FP8 QKV construction before diagnosing scale-shard offsets",
+  "applies_when": "A block-FP8 QKV/merged-linear audit computes suspicious scale offsets for non-block-aligned rank-local output partitions, especially [3072,192,128] with block_n=128, without establishing successful weight construction.",
+  "lesson": "At f48cc626, Fp8LinearMethod.create_weights calls validate_fp8_block_shape before constructing weight or scale parameters. For TP=4 and local outputs [3072,192,128], the unchanged validator raises for output_partition_size=192. Direct adjust_block_scale_shard arithmetic [(24,0),(2,24),(1,26)] therefore does not establish silent scale misloading on that default path. A five-case isolated CPU witness executes the three unchanged AST-selected functions, with an explicit distributed-world-size stand-in and an allocation-boundary sentinel: the reported shape rejects before allocation, aligned partitions reach the allocation boundary, an explicit mismatch override bypasses validation, and a last unaligned merged output without TP remains allowed. Inspect the real caller and any override before native tensor/model work. Related sub-block padding PR #52915 is owned by mikekg; its observed head excludes QKV from column-output padding. Do not open a competing copy or treat its author-reported H100 results as our measurements.",
+  "avoid_when": "This is a scoped default-construction counterexample, not a full vLLM import, distributed group, tensor allocation, checkpoint load, kernel correctness, or exhaustive no-bug finding. The explicit allow_fp8_block_shape_mismatch route is not covered by the rejection; reopen if a supported real caller sets it or bypasses this validator and reaches the alleged scale read. New source/changed validation also requires fresh review. The helper's ceil arithmetic is not generally proved correct by this result.",
+  "status": "counterexample",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f48cc6262ecb56b7bbddffb962f3d5a53181ee89/vllm/model_executor/layers/quantization/fp8.py#L282-L339",
+      "note": "The actual constructor invokes shape validation before weight/scale construction. The witness executes this unchanged function until the declared allocation boundary."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f48cc6262ecb56b7bbddffb962f3d5a53181ee89/vllm/model_executor/layers/quantization/utils/fp8_utils.py#L1296-L1344",
+      "note": "The validator rejects nonaligned TP partitions and exposes a separate mismatch-allowance override; no blanket rejection claim covers that override."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f48cc6262ecb56b7bbddffb962f3d5a53181ee89/vllm/model_executor/layers/linear.py#L87-L96",
+      "note": "Direct arithmetic reproduces the suspicious offsets but does not prove the relevant loader can be reached."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/52915",
+      "note": "Observed open author-owned implementation, head ce943d3f7e629965cc54be0f42f26b6b4d89a6d9; its K/N sub-block padding scope is separate from evidence of a new admitted QKV bug."
+    }
+  ]
+}

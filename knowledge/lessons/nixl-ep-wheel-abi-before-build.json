@@ -1,0 +1,26 @@
+{
+  "id": "nixl-ep-wheel-abi-before-build",
+  "title": "Check NIXL EP wheel Torch ABI before preparing a source build",
+  "applies_when": "A focused vLLM NIXL EP investigation is blocked by a missing nixl_ep import or an apparent Torch ABI gap.",
+  "lesson": "Inspect the exact supported/reported NIXL version, Python tag, CUDA variant and wheel contents before building or requesting system changes. Official nixl-cu13 1.5.1 cp312 manylinux_2_28 x86_64 wheel SHA256 ce48b601bad4c4503a5d9d418e6f4b1289a3a68e407af99f0f7e377f8371f49b contains separate Torch 2.12, 2.13 and 2.14 EP extensions. With the matching nixl 1.5.1 meta-dispatcher, an offline task-private target installation on the observed B300 Python 3.12.13/Torch 2.14.0+cu130 stack imported real nixl/nixl_ep and selected nixl_ep_cpp_torch214 while CUDA stayed uninitialized. No source build, global package change or existing vLLM environment mutation was required. See the retained private development record docs/references/nixl_ep_optional_environment_20261102.md.",
+  "avoid_when": "This is one CPU import/ABI observation, not GPU kernel, EP transport, model accuracy, performance or PR qualification. Do not initialize a Buffer or run GPU work based on import success. Report 64456 uses NIXL 1.5.1; current b8c04dd requirements instead pin 1.5.2. Preserve that version distinction and independently qualify any new version or source/environment pairing. Do not infer that every wheel, architecture or Torch version works, or install optional transport stacks globally.",
+  "evidence": [
+    {
+      "url": "https://pypi.org/pypi/nixl-cu13/1.5.1/json",
+      "note": "Official release metadata binds the cp312 CUDA13 wheel filename, 58,768,877-byte size and SHA256; downloaded bytes matched. Wheel inspection found nixl_ep_cpp_torch212/213/214. Native import was independently observed in a task-private environment; metadata alone does not prove runtime compatibility."
+    },
+    {
+      "url": "https://pypi.org/pypi/nixl/1.5.1/json",
+      "note": "Matching meta-dispatcher wheel: 11,805 bytes, SHA256 aa90914d7df16fb586e57be633972917c6c2489b004ad241913ecda02207eaab. CUDA13-only target installation used no dependency or system-environment mutation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/b8c04dd3b455affd8d91f0ab436b815491c9af38/vllm/model_executor/layers/fused_moe/prepare_finalize/nixl_ep.py",
+      "note": "The real prepare/finalize module imports optional nixl_ep. Supplying that dependency is only an import prerequisite, not evidence that this full vLLM module or the distributed/model path ran."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/b8c04dd3b455affd8d91f0ab436b815491c9af38/requirements/kv_connectors.txt",
+      "note": "Current pin is nixl==1.5.2. The report-stack 1.5.1 CPU observation must not be presented as current-main dependency qualification."
+    }
+  ],
+  "status": "validated"
+}

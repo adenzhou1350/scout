@@ -1,0 +1,30 @@
+{
+  "id": "buffered-output-finalization-errors",
+  "title": "Separate successful buffered writes from final output delivery",
+  "applies_when": "A program buffers output and reports success before deferred Flush or Close has delivered it, especially when small outputs succeed but larger outputs report a write error; owned wrappers or later batch files may remain open after entry, flush or close fails.",
+  "lesson": "Trace the public entry through finalization and inspect how cleanup errors affect its returned status. A successful buffer Write does not prove delivery. Pair a directly failing writer with the same writer behind a small buffer, plus normal output and explicit flush controls. For a reviewed Linux CLI, /dev/full can expose ENOSPC without filling a disk; compare a short redirected write with one exceeding the buffer and inspect both exit status and stderr. GoAWK's pinned executeAll defers closeAll, which discards output-stream Close and output Flush errors. That source mechanism warrants a caller-level probe, not an automatic fatal-error patch. In Fsspec's independently reproduced owning-file case, one byte to /dev/full exposed both a flush failure that skipped close and a batch failure that skipped later files. Pair the repair with a healthy same-path two-writer control: naive LIFO batch cleanup changes successful output bytes. Merged PR2392 uses finally/ExitStack while preserving each ownership and ordering contract. Failed entry requires its own rollback, because that object's __exit__ is not invoked after __enter__ raises.",
+  "avoid_when": "Finalization policy may intentionally differ from explicit flush: GoAWK's current fflush test requires nonfatal diagnostics. Preserve prior interpreter errors, cancellation, child exit-status semantics and cleanup of all owned streams when proposing changes; do not close caller-owned streams to force a diagnostic. /dev/full is a Linux-specific control, not a portable dependency or GNU AWK oracle. GoAWK source evidence does not qualify a repair or determine maintainer intent. Fsspec's local module tests, matched head checks and observed merge are separate evidence; they do not prove live cloud behavior, every finalization policy, a fresh merge-commit native run or improved Scout/model yield. Its owner-led repair must not be credited to the stopped source-choice comparison.",
+  "evidence": [
+    {
+      "url": "https://github.com/benhoyt/goawk/blob/5b11959fbe5fc9a74adf451f33f508c1393abab7/interp/interp.go#L641-L679",
+      "note": "executeAll defers closeAll across normal and error returns. Source evidence for the finalization path, not an accepted change in its API contract."
+    },
+    {
+      "url": "https://github.com/benhoyt/goawk/blob/5b11959fbe5fc9a74adf451f33f508c1393abab7/interp/io.go#L897-L912",
+      "note": "closeAll discards stream-close and flusher errors. Explicit flushAll/flushWriter elsewhere log failures and return a boolean, which must not be conflated with final execution failure."
+    },
+    {
+      "url": "https://github.com/benhoyt/goawk/issues/208",
+      "note": "The accepted earlier fix ensures explicit flushing continues after a failed stream; it does not establish a final-close exit-status policy."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/4242655adcd080e6b27f48613ec9ca1d3e22cf71/fsspec/core.py",
+      "note": "Merged core blob70d9e8ab8f2b61269005952a5eed60497c7f5ade equals final PR headac6e6eb. Reviewed entry rollback, close-after-flush-failure and all-member cleanup preserve original successful ordering. Local paired regressions and original module runs are attributed to earlier1d6e055, not a fresh run of this merge. Worked evidence: docs/reproductions/fsspec-close-failure."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/pull/2392",
+      "note": "Direct API observation: maintainer martindurant merged at2026-10-29T14:26:47Z; final headac6e6eb has nine successful completed checks. Both production and test Git blobs equal the merge commit. This is accepted owner-led contribution, not Scout/model attribution, a second PR for the follow-up or a policy-comparison result."
+    }
+  ],
+  "status": "validated"
+}

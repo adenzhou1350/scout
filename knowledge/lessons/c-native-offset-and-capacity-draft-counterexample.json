@@ -1,0 +1,34 @@
+{
+  "id": "c-native-offset-and-capacity-draft-counterexample",
+  "title": "C side-index drafts must preserve real offsets, capacity and private layout",
+  "applies_when": "Reviewing generated C loader indexes around a reallocating alias/anchor vector and a stable public parser ABI.",
+  "lesson": "In owner-led libyaml report359 development, one draft invented a parser field/layout; another cast integer offsets to pointers, confused reserved capacity with initialized count and lacked a visible context declaration. The original loader passed actual strict GCC syntax checking while the second failed; neither uncorrected draft was linked or executed. Read the real structs, resolve offsets through their owning vector, separate capacity from initialized count, and reserve before publishing ownership. Owner repair reached scoped ASan/UBSan/LSan/fault checks and74 API controls. Balanced performance then rejected an eager index and an initial hybrid's small-path overhead; the final64-anchor hybrid retained the original compact alias loop. Default Release CTest4 exposed the need to restore test assertions under NDEBUG. Final repeated observations support large-anchor load-cycle gains while retaining small slowdowns. The original reader-test leak was independently validated against existing peer PR316, not duplicated in our patch.",
+  "avoid_when": "Compiler acceptance is not runtime safety, these two drafts do not estimate general model quality, and high-anchor gains are not general parsing speedup. Fault probes cover new loader-local index allocation/growth only, not every library/OS allocation or the separate loader-leak PR357. Zero index allocations through64 anchors and a256KiB largest requested block at16000 are not total/transient memory bounds. The final first-run eight-reference case is about3.7% slower; four paired blocks on one host provide limited precision. Autotools, external corpus, other platforms and hosted CI remain unverified. Ready PR363 is known-report engineering, not accepted/merged, unseen discovery or prospective policy efficacy. This is scoped counterexample evidence, not a shared default to add trees everywhere.",
+  "status": "counterexample",
+  "evidence": [
+    {
+      "url": "https://github.com/yaml/libyaml/blob/90a56d4500aa1a1798514c5cb55c3ad4cb095f94/src/loader.c",
+      "note": "Pinned source shows the private loader context, alias ownership, linear lookup and cleanup. It supports contract inspection, not the retained private model drafts, owner repair or native test totals."
+    },
+    {
+      "url": "https://github.com/yaml/libyaml/blob/90a56d4500aa1a1798514c5cb55c3ad4cb095f94/include/yaml.h",
+      "note": "Public parser/alias layouts form a separate ABI surface; an invented declaration elsewhere does not create a real supported parser member."
+    },
+    {
+      "url": "https://github.com/yaml/libyaml/issues/359",
+      "note": "Existing public quadratic-lookup report motivated the owner follow-up; it is not an unseen Scout finding or proof of local prototype speedup."
+    },
+    {
+      "url": "https://github.com/yaml/libyaml/pull/316#issuecomment-6388238293",
+      "note": "Public independent current-main verification of the existing reader cleanup. The private AVL/fault checks remain separately scoped evidence; do not open a competing reader-fix PR."
+    },
+    {
+      "url": "https://github.com/yaml/libyaml/pull/363",
+      "note": "Final four-file hybrid index and74-case project test, published Ready after owner repairs and native qualification; publication does not establish merge or general performance."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/libyaml/tree/3d987be2dfc7268ec5fae5ff8a9152d39c6b81c5/anchor-index-reproducer",
+      "note": "Portable native runner and both complete112-process observations, including small-input slowdowns; no cases discarded or one-host measurements generalized."
+    }
+  ]
+}

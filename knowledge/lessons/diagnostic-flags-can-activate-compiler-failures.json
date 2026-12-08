@@ -1,0 +1,26 @@
+{
+  "id": "diagnostic-flags-can-activate-compiler-failures",
+  "title": "Reproduce the reported compiler diagnostic path before gating a version",
+  "applies_when": "A vLLM LayerName/Torch opaque-object report reaches graph.count_bytes, TorchBindObject.get_buf_bytes or __obj_flatten__, or an old supported release is dismissed using current-main dependency pins.",
+  "lesson": "Check the consumer release's own requirements before choosing the native reference: vLLM0.25.1 officially pins Torch2.11 even though current main pins2.14. Then follow the actual failing compiler branch. An exact v0.25.1 LayerName class-body witness with native Torch2.11 CPU passed a string custom-op control and both ordinary opaque Inductor compile cases, but failed the internal memory method. Enabling LOG_TLPARSE=1 made both real opaque compilations reach graph.count_bytes and the reported ir.py:9580 assertion; the string control still passed. The same four tests passed with a process-local diagnostic predicate correction, and on unmodified Torch2.13 with diagnostics off/on. Check LOG_TLPARSE/config.log_tlparse and Inductor metric logging before treating a plain compilation pass as a refutation or proposing an unconditional default change. The scoped source/wheel identities, five runs and failed acquisition cost are retained in docs/reproductions/torch211-layername-diagnostics/result-v1.json.",
+  "avoid_when": "This is an extracted-class CPU compiler reproduction, not Qwen/GPU serving qualification, a supported installed-Torch repair, proof all2.11 compilations fail, or evidence current main's default runtime is broken. Do not suppress real deployment failures merely because this witness passes without diagnostics. Torch2.12 behavior was inspected in source, not executed. The adaptively chosen control is not prospective evidence of Scout efficiency; confirm target settings and a real model entry before a code PR. PyTorch173863 is closed without merging, so do not cite it as an accepted fix.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63662#issuecomment-6413988835",
+      "note": "Independent AI-assisted native CPU comparison: default2.11 3pass/1internal-fail, log_tlparse2.11 1pass/3fail, diagnostic predicate4pass, unmodified2.13 off/on4pass each. No full vLLM/model qualification."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/752a3a504485790a2e8491cacbb35c137339ad34/vllm/utils/torch_utils.py",
+      "note": "Exact class source SHA256 e1cb6523ad991b4271385f498fb3324bec1489e21843cf6874f738b573fe81f0; hoisted LayerName registration is available from2.11. Source-path retrieval anchor, not a current-main bug verdict."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/requirements/cuda.txt",
+      "note": "The consumer release explicitly pins torch==2.11.0. Newer main requirements alone cannot reject its reported version as unsupported."
+    },
+    {
+      "url": "https://github.com/pytorch/pytorch/blob/v2.11.0/torch/_inductor/compile_fx.py#L1610-L1629",
+      "note": "Native2.11 compiler invokes count_bytes conditionally for Inductor metrics or log_tlparse. The source and observed control agree; this does not establish the original deployment's flag values."
+    }
+  ],
+  "status": "validated"
+}

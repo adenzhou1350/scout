@@ -1,0 +1,22 @@
+{
+  "id": "closed-state-before-lazy-acquisition",
+  "title": "Check terminal closed state before lazily reacquiring a response",
+  "applies_when": "A file-like async wrapper clears its response or handle on close, while an overridden read lazily acquires a missing resource. In fsspec, distinguish AsyncStreamFile from synchronous HTTPStreamFile and trace open_async's actual return type.",
+  "lesson": "A missing response is not sufficient permission to open it again: None can mean never acquired or already closed. Inspect the real base close postcondition and whether an overridden read bypasses the base read guard. Through the supported constructor, close before any read, after a partial read and at EOF; then check zero-byte, partial and unbounded reads. Pair the expected closed-file error with observed request counts and healthy reads. Guard before lazy acquisition, not only before returning bytes, so read(0) cannot silently reopen a connection. Keep no-read-before-close coverage, which does not require an already acquired response.",
+  "avoid_when": "Some APIs explicitly support reconnect/reopen or transfer ownership; verify that contract rather than requiring every missing-handle state to be terminal. An acquired-response close bug, synchronous lookahead buffer, producer EOF with pending I/O or borrowed-handle ownership is a different mechanism. Local loopback tests do not establish remote service behavior, full optional CI, all async backends, concurrency safety or performance. A Ready PR is not a merge or causal Scout-efficiency result.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/e61ab3872751e6e6227d993acf9201684474df36/fsspec/implementations/http.py",
+      "note": "open_async returns AsyncStreamFile. close clears r then marks closed through the base; its overriding read only checked r is None and could reacquire through real aiohttp. HTTPStreamFile is a different class."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/e61ab3872751e6e6227d993acf9201684474df36/fsspec/asyn.py",
+      "note": "AbstractAsyncStreamedFile.read rejects closed files, but overriding reads do not inherit that guard automatically. Source contract is paired with native caller tests, not alone treated as a failure."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/pull/2364",
+      "note": "Merged2026-10-22T20:31:46Z as70687c3 after11 head CI checks pass. Accepted Python/test/changelog files match reviewed9cc6f8b exactly. Earlier native Linux old189 pass/9 fail, fixed198 pass; Windows197 pass/1 skip. No new GET after close is asserted. Not a fresh post-merge native run, all-backend/performance or causal policy result; later isolated source-mode full-suite preparation remains unqualified."
+    }
+  ],
+  "status": "validated"
+}

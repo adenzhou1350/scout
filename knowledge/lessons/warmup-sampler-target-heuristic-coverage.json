@@ -1,0 +1,26 @@
+{
+  "id": "warmup-sampler-target-heuristic-coverage",
+  "title": "Check the target heuristic and committed runtime compiles after warmup",
+  "applies_when": "A native JIT warmup reuses another GEMM sampler or assumes a small block-size list, especially vLLM DeepGEMM fp8_einsum warmup on a newly qualified architecture.",
+  "lesson": "Trace the actual compiled entrypoint, native library, cache format, heuristic and producer/consumer layouts before claiming coverage. An observed B300 SM103 / bundled DeepGEMM2.8.1 counterexample used exact peer warmup at8c8e73f plus byte-matching installed o_proj/quantization source. Relax max8192 sampled222 M values and compiled17 committed kernels; real o_proj M1..4096 passed every controlled numerical check but compiled two additional GEMMs at65 and193, swapped-A/B block-M48/112. The source heuristic includes16-step swapped block-M choices absent from the sampler base64/128/256 list. Keep a different-process cold-cache positive control; count actual committed entries. Unit/layout tests and numerical passes do not establish zero post-warmup compilation. Report the counterexample to the existing author rather than opening a competing PR.",
+  "avoid_when": "Do not infer a general replacement sampler, a stride-dependent key, model-serving impact, B200 SM100 behavior, other shapes/libraries or whole-PR failure from this one SM103 portfolio. The predeclared -x stop left the16-group controlled-allocation/FlashInfer-consumer portfolio unexecuted; the aggregate stays inconclusive, while the completed8-group coverage assertion is failed. Do not delete an expected test, patch only measured M points in place, or silently reuse exposed cases in a prospective study.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/8c8e73f40eac146bc81529a1518b58fdba490c36/vllm/model_executor/warmup/deep_gemm_warmup.py",
+      "note": "Exact unchanged peer module used; the base sampler lists64/128/256 block sizes and the einsum wrapper adds small M<=32. Detailed retained native scope/failures are in docs/references/deepgemm_einsum_owner_source_audit_20261101.md."
+    },
+    {
+      "url": "https://github.com/vllm-project/DeepGEMM/blob/5cdb145704ec4672ecf4b61441599521ce635df6/csrc/jit_kernels/heuristics/sm100.hpp#L53-L68",
+      "note": "Swapped-A/B enumeration includes16-step block-M choices. This supports the mechanism hypothesis but does not prove which additional samples cover all architectures and shapes."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/8c8e73f40eac146bc81529a1518b58fdba490c36/vllm/models/deepseek_v4/nvidia/ops/o_proj.py",
+      "note": "The completed portfolio runs the exact matching non-QuantizedActivation branch with the real inverse-RoPE/quantization producer and native fp8_einsum, using controlled values and an analytical numeric reference. It is not a complete model."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64827#issuecomment-6550237031",
+      "note": "Single source-bound native feedback read back on the existing author PR; no competing fix. The public summary explicitly discloses the overlay, missing B200/model testing and unexecuted prequantized branch."
+    }
+  ],
+  "status": "counterexample"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "gcs-benchmark-infrastructure-native",
+  "title": "Separate native benchmark-report tests from real GCS upload qualification",
+  "applies_when": "Reviewing GCSFS microbenchmark configuration, report units/schema, completion filtering or upload-environment helpers at a source-pinned revision.",
+  "lesson": "At b45114a, both complete original microbenchmarks/test_run.py and test_configs.py ran natively on Windows CPython3.14.3:47 passed, no skips. The full current GCSFS package and real Google SDK imported, with genuine clean SCM version2026.10.0.post25+gb45114a37. All eight pinned benchmark requirements matched: numpy2.4.4, prettytable3.17, psutil7.2.2, pytest9.0.3, pytest-asyncio1.3, pytest-benchmark5.2.3, pytest-timeout2.4 and PyYAML6.0.3. Preserve ancestor conftests and use the original --run-benchmarks-infra flag with explicit plugins; reuse scout_native_run native-Windows capture rather than extracting a helper or creating fake modules. The original units use their own mocks; a deliberately unserved loopback endpoint selected the existing no-Docker fixture branch. No cloud backend was exercised. All395 original tracked files matched Git blobs before and unchanged hashes after execution. Initial Windows checkout returned zero despite four long-path creation errors; repo-local core.longpaths restoration and a clean editable rebuild corrected it before any target test. A later schema-only control used first shipped Read/Listing/CatRanges typed configurations and the actual common metadata publisher: all three emitted the same key set including total_bytes. Two native tests passed; both CSV row orders retained the cat_ranges byte field through the real consumer. The output carrier and fixed synthetic stats are not real benchmark measurements or plugin-lifecycle evidence. A separate real pytest-benchmark5.2.3 fixture/hook/JSON control created complete3-round and BaseException-interrupted0/1-round cases. The parent hook hit min(empty) during JSON serialization despite3 passed call reports; the current hook retained only the complete record and3 tests passed. Use fixture.stats.stats.data, not Metadata.data; retain the first harness error.",
+  "avoid_when": "Do not call47 infrastructure tests a real Zonal/gcloud upload, Linux integration, whole project CI, performance result or new defect. The current benchmark finalization/timeout changes belong to merged PR1126; verify independent supported witnesses before another proposal. The observed Windows capture owns child processes but is not a security sandbox. Do not start local WSL/Docker, use real cloud credentials, change global Git settings, weaken original assertions or treat a dirty SCM build as exact clean metadata. A successful checkout exit alone did not prove complete source; retain stderr, source identities and earlier preparation failures. This route grants no automatic model-code execution or publication authority. The alleged first-row loss of total_bytes was not reproduced on this common producer. Reopen for a real supported missing-key producer or accepted external heterogeneous-JSON contract; do not generalize this finite control to all CSV schemas or use hand-made mixed records as production proof. This hook-only comparison used simulated BaseException, not actual timeout delivery or a complete parent-package test. Passed call reports do not erase session-final failure or absent JUnit.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/gcsfs/blob/b45114a374b05889f708491e6b783b1e7a6ea0f2/gcsfs/tests/perf/microbenchmarks/run.py",
+      "note": "Actual source-pinned report producer/formatter imported by the original unit module; not cloud benchmark execution."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/blob/b45114a374b05889f708491e6b783b1e7a6ea0f2/gcsfs/tests/perf/microbenchmarks/conftest.py",
+      "note": "Original current completion hook: separately exercised with real fixture/JSON after0/1 interrupted rounds; not actual timeout delivery or cloud upload."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/blob/b45114a374b05889f708491e6b783b1e7a6ea0f2/gcsfs/tests/perf/microbenchmarks/test_run.py",
+      "note": "Complete original module was executed with its assertions unchanged."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/blob/b45114a374b05889f708491e6b783b1e7a6ea0f2/gcsfs/tests/perf/microbenchmarks/test_configs.py",
+      "note": "Complete original infrastructure module, including actual YAML configuration checks, executed unchanged."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/pull/1126",
+      "note": "Existing author-owned merged fix; this independent qualification is not ownership of that change."
+    }
+  ],
+  "status": "validated"
+}

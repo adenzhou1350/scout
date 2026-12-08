@@ -1,0 +1,30 @@
+{
+  "id": "schema-values-are-not-all-subschemas",
+  "title": "Distinguish JSON Schema structure from literal JSON values",
+  "applies_when": "A backend capability gate recursively inspects every dict/list in a JSON Schema, including default, examples, const or enum values.",
+  "lesson": "A schema-shaped literal is not necessarily an active subschema. On vLLM90c4a1a7, a valid object schema with default={type:number,multipleOf:2} compiles and accepts its example in XGrammar0.2.8, but the real vLLM request validator rejects it as an unsupported numeric constraint. The examples annotation behaves likewise. Check real compiler acceptance and the public validation helper, not only a traversal predicate. Preserve controls for actual constraints under a property named default and for a $ref targeting #/default: blindly skipping that key everywhere is wrong. Existing PR57592 already proposes the schema-aware repair; contribute evidence instead of a competing patch.",
+  "avoid_when": "Keyword roles, reference reachability and dialect rules require actual source/contract review; a hardcoded global skip list is not a general schema walker. Our first const/enum probes failed earlier in the backend's string matcher because the selected spaced serialization was not accepted; separate compact-serialization diagnostics found accepted values. Preserve these probe failures rather than count them as four identical wrapper failures. Native proof is CPU validation on main, not the proposed PR head, HTTP/LLM generation, full CI, novelty or a prospective cost/recall improvement.",
+  "evidence": [
+    {
+      "url": "https://json-schema.org/understanding-json-schema/reference/annotations",
+      "note": "Official reference: default/examples describe values and do not impose validation constraints."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/90c4a1a73eecea0428ee4303ad96c9fdeaac3f80/vllm/v1/structured_output/backend_xgrammar.py",
+      "note": "Pinned detector recursively visits arbitrary values before the real request validation/compiler path."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/57592#issuecomment-6324702297",
+      "note": "Independent Linux CPU main-source reproduction; 21 original detector tests pass. The author owns the existing repair; its head was not tested."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/13058ef4d1fd7c6827de5ad70a669c6811c06ae9/vllm/v1/structured_output/backend_guidance.py",
+      "note": "Later Scout source lead about scanning literal patternProperties has an already-owned Guidance counterpart; this source/ownership lookup is not a new native test of that backend."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/58746",
+      "note": "Open author-owned Guidance detector repair verified2026-10-22, head332c413cd8c23d4e6eb51a82b3d5b631cbf86d0d. Do not open a competing literal/property-name fix or call its conflicted/untested current head qualified."
+    }
+  ],
+  "status": "validated"
+}

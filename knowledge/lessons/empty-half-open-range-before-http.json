@@ -1,0 +1,42 @@
+{
+  "id": "empty-half-open-range-before-http",
+  "title": "Resolve empty half-open byte ranges before constructing HTTP Range",
+  "applies_when": "A file API with exclusive-end byte bounds translates reads to inclusive HTTP Range headers, or a proposed empty-read fix is tested only at equal positive bounds.",
+  "lesson": "Check the public caller's range contract first. An empty half-open interval cannot be represented by blindly emitting end-1: malformed byte ranges can be ignored by a server and return a full object. Return empty bytes locally when the contract proves emptiness, before unnecessary size or data requests; reject invalid bounds explicitly when that is the promised contract. Test omitted bounds, end zero, equal bounds at EOF, positive/negative reversed bounds and valid mixed-sign controls. Do not compare raw signed bounds with start>=end before resolving relative offsets: (1,-1) can be nonempty. Preserve valid full/range reads and observe actual SDK/HTTP behavior, not only a mocked range formatter. In GCS sequential reads, resolve finite negative bounds once, then test emptiness before data GET; retain the no-info fast paths for positive bounds and suffix-only reads. Metadata-call counts and absence of a data GET are separate controls from correct returned bytes. Pin size metadata to the same object generation as the data read, through every metadata helper and cache: forwarding a keyword at the first layer alone may still lose it later. Test differently sized versions, a newer cached listing, and a missing requested generation; never fall back to current metadata for a missing historical object. A peer repair of concurrent splitting does not establish coverage of the sequential caller in the same file.",
+  "avoid_when": "Not every slice-like API promises Python slicing. RFC-invalid requests need not produce 416; ignoring them is allowed. This lesson does not establish real AWS behavior, a complete reversed-range repair, full CI or performance. The cited peer patch fixed five equal/zero-bound cases; four adjacent reverse-bound cases still returned the full six-byte object with local Moto. Their treatment remains a contract/scope decision, not a regression introduced by that patch. Do not open a competing copy of author-owned work or claim that a passing original suite covers new boundaries.",
+  "evidence": [
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-14.1.1",
+      "note": "Integer range specifiers whose final position precedes the first are invalid;14.1.2 defines inclusive byte positions, and14.2 permits ignoring or rejecting invalid Range fields. This is protocol semantics, not a promise about a particular cloud service."
+    },
+    {
+      "url": "https://github.com/fsspec/s3fs/blob/303f45ece11ad091aec62bc81dd138d87a3ccaca/s3fs/core.py",
+      "note": "Pinned _cat_file translates explicit bounds without an empty-read check. This identifies the real SDK entry point, not just a copied range-formatting helper."
+    },
+    {
+      "url": "https://github.com/fsspec/s3fs/blob/80a894250d0c404c1b01f7196e97b2d89320fc27/s3fs/core.py",
+      "note": "Peer PR1065's bounded guard returns before _process_limits for equal bounds or an omitted start with end 0. This source does not implement all reverse-bound cases."
+    },
+    {
+      "url": "https://github.com/fsspec/s3fs/pull/1065#issuecomment-6283738664",
+      "note": "Independent full-SDK/local-Moto Linux comparison: original five regressions fail on main and pass on peer; seven nonempty controls pass on both; four additional reverse-bound cases return the entire object on both. No live AWS, full-suite or prospective discovery-yield claim."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/blob/7668a1dcde968550c233bf8ed6c5b58e5d5892ba/gcsfs/core.py",
+      "note": "The sequential caller tests raw bounds before _process_limits resolves negative offsets; [-1:-1] can therefore reach the data request as bytes=19-18. This source identifies the caller, not actual Google Cloud's response."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/pull/1121",
+      "note": "Independent sequential repair at 4b26dfb: the same focused checks give original 42 pass/10 fail versus fixed 52 pass; complete core/concurrency/utils modules give 301 pass/26 skip. The 52 focused checks also pass with extended support on using standard-bucket emulator fixtures. All applicable pinned hooks pass. This is a submitted Ready PR with native fake-gcs-server requests, not real GCS/HNS/zonal, full project CI, performance, merge or a prospective policy result."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/pull/1121#discussion_r4367198332",
+      "note": "Post-publication review exposed a generation dimension missed by the original passing suite. Published head 4b26dfb gives 56 pass/7 fail on the same 63 tests; 60d88af gives 63 pass. Actual fake-gcs-server controls preserve a 5-byte old object beneath a 20-byte current object: 12 metadata/read checks pass with and without a newer cached listing. Complete core/concurrency/utils:312 pass/26 skip; extended HNS unit modules:215 pass/1 original XPASS, mocked backends. No real cloud/full-CI/performance or prospective policy credit."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/pull/1115#issuecomment-6383336526",
+      "note": "Existing peer concurrent fix: normal-wheel emulator base/head/head/base byte checks give 7/13,13/13,13/13,7/13. Its positive-overshoot behavior is unchanged. These are byte checks without the author's metadata-count assertions, not a competing repair or full-suite reproduction."
+    }
+  ],
+  "status": "validated"
+}

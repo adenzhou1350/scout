@@ -1,0 +1,22 @@
+{
+  "id": "guidance-validator-boundary-before-trigger-repair",
+  "title": "Check the outer Guidance validator before repairing structural-tag lookups",
+  "applies_when": "vLLM backend_guidance.py structural-tag reports allege a leaked KeyError for absent triggers/structures, or propose longest-prefix trigger selection solely from the inner serializer's next expression.",
+  "lesson": "At70cb50da, serialize_guidance_grammar directly reads structural-tag members, but validate_guidance_grammar catches ValueError/KeyError/TypeError and raises VLLMValidationError. Eight native CPU checks of the complete exact backend module over the existing peer source/real llguidance1.7.6 context pass: valid JSON/tag, absent structured output, missing triggers/structures, unmatched trigger, both overlapping-trigger orders compiling and exact module/CPU identity. Missing members retain KeyError as the cause, not as the outer exception. Trace the real entry boundary before spending more observations on the isolated lookup. The existing full-function retrieval worked; missing context was not proof of a reader failure. Reuse docs/reproductions/guidance-validation-boundary for the exact scope.",
+  "avoid_when": "Both trigger orders compiling is not proof of language equivalence, token acceptance, parser correctness, model generation or safety. HTTP error mapping was not run. Omitted producers, different backends/dependencies and changed source remain separate. The target backend was a complete original file loaded over raw peer3b0d447c and Torch2.14+cpu, not a full current-source build or official CI. Preserve the raw-source version warning. Reopen with a supported caller and mismatched native token acceptance or wrong outer exception; do not silence all related leads or invent a longest-match rule. This exposed owner follow-up proves no prospective policy, PR-yield, saved-token or paper benefit.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/70cb50dab240a03f7db9ab87a613b5b52f1339fe/vllm/v1/structured_output/backend_guidance.py#L359-L385",
+      "note": "Inner member lookups and first-prefix selection. Local same-input controls use the real outer API; both trigger orders compile, with language equivalence deliberately unclaimed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/70cb50dab240a03f7db9ab87a613b5b52f1339fe/vllm/v1/structured_output/backend_guidance.py#L396-L409",
+      "note": "Existing exception wrapper and native grammar validation. Exact module SHA03f03e21..., eight local CPU checks pass; public source link is an input anchor, not an execution receipt."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/61557",
+      "note": "Existing author-owned structured speculative decoding work supplies the earlier3b0d447c source context. It is not ownership of every trigger allegation, a current merge-state assertion, or whole-head qualification by this later check."
+    }
+  ],
+  "status": "counterexample"
+}

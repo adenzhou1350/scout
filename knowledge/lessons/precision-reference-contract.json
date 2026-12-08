@@ -1,0 +1,70 @@
+{
+  "id": "precision-reference-contract",
+  "title": "Keep precision diagnostics separate from the required reference",
+  "applies_when": "Changing batching, reduction order, scale floors or precision produces a numerical mismatch, especially near an argmax or another discrete decision boundary. Also applies when a boundary regression assigns new numerical semantics to an optional score_scale or another scalar. Also check a GEMM epilogue's BF16 rounding, post-scale order and required reference.",
+  "lesson": "Choose exact identity, tolerance or a statistical relation before testing. Trace the first divergence through scale estimation, division, requantization, accumulation, epilogue and casts. Replay baseline-captured activations/weights/shapes/epsilon without changing execution before costly performance work. A matching argmax does not satisfy a full-output tolerance. Float32 scale storage does not undo earlier source-dtype rounding (vLLM online INT8 is one example). Preserve a failed ideal-bound check and separate a staged-precision diagnostic. A matched-quantization third implementation can localize a discrepancy, but agreement is diagnostic, not permission to replace the accepted oracle or relax tolerance. In Humming0.1.18 BF16 W8A16, channel scaling can follow BF16 narrowing, while tensor scaling occurs in FP32 first; even dyadic scales can expose a second rounding. CPU Torch gives 16.625 vs16.75 for accumulator355 and scale3/64. This source/arithmetic counterexample is not a native kernel or model pass. Test selective fallback on held-out boundaries, including detection/replay cost. Positive scales can underflow to zero; nonzero expectations need a representation-aware bound. For approximate activations, compare expression error, output-dtype rounding and downstream quantized codes separately. Include near-zero and saturation cases, even when float tolerances pass.",
+  "avoid_when": "Do not impose exact token identity on every floating-point or stochastic operator. A small decision margin is a diagnostic clue, not a guarantee that selective recomputation is sufficient or profitable. Read whether a scale is a multiplier or divisor before defining its zero behavior. Optional[float] does not establish that zero is supported, nor that producing NaN/Inf is the correct fix. A before-fail/after-pass test of that newly chosen expectation needs an independent accepted contract or supported caller. An internal bias argument or backward gradient slot likewise does not promise that a public wrapper creates a trainable bias. Inspect that wrapper's constructor and independently accepted reference before asserting equivalence to another module's defaults. An explicit documented zero-input or wrapper-equivalence contract can still justify a change; default-only callers and passing characterization tests do not prove all external uses safe. Isolated expression agreement leaves fused quantizer behavior and performance open.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6a787584fccc3bb78ce1e623dd2b610e328d3d31/vllm/model_executor/layers/fused_moe/prepare_finalize/nixl_ep.py",
+      "note": "PR64470 applies INT8's1e-10 floor to FP8. Exact-helper AST + CPU Torch:5 passes/2 tiny-nonzero mismatches; not complete-module/CUDA/NIXL/model qualification. Details: docs/reproductions/nixl-fp8-scale-floor/."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6a787584fccc3bb78ce1e623dd2b610e328d3d31/csrc/libtorch_stable/quantization/w8a8/fp8/common.cu#L127-L180",
+      "note": "FP8 source reduction uses float absmax/quant_max. Check dtype-specific zero/nonzero behavior; no native execution or evidence that synthetic tiny inputs occur in a model."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/dde9aca41cd3ccceb1ffa902933b6678a09c83ce/vllm/model_executor/layers/quantization/online/int8.py#L62-L108",
+      "note": "Source-dtype weight division/rounding precedes float32 scale storage. This motivates stage-matched diagnostics, not an accepted half-grid contract, model-accuracy bug or changed oracle."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/852989f580820849113d67d13fd8053e279d0444/tests/kernels/moe/test_cutlass_moe.py#L831-L872",
+      "note": "The unquantized Triton comparison dequantizes inputs/weights but does not match intermediate activation quantization. Excluded shapes/failure alone do not identify a CUTLASS bug; source only."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/852989f580820849113d67d13fd8053e279d0444/vllm/model_executor/layers/fused_moe/experts/cutlass_moe.py#L241-L267",
+      "note": "Activation then scaled_fp8_quant precedes GEMM2. Check these rounding points; source inspection does not change the accepted reference or qualify shapes/model accuracy."
+    },
+    {
+      "url": "https://docs.pytorch.org/docs/main/notes/numerical_accuracy.html#batched-computations-or-slice-computations",
+      "note": "Mathematically equivalent/batched operations need not agree bitwise. Replay/selective repair remain hypotheses without measured cost benefit."
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/#reference-comparison",
+      "note": "Use an algorithm-appropriate exactness/tolerance criterion; this guidance does not choose the current operator contract."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/dcf4e182839c2df77f6eaf2c3303b80bcf982bff/python/sglang/srt/layers/attention/qsa/mqa.py#L37-L56",
+      "note": "QSA references divide by score_scale or sqrt(head_dim). Rewriting zero changes semantics; source evidence, not native/GPU validation or a universal zero-input policy."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/dcf4e182839c2df77f6eaf2c3303b80bcf982bff/python/sglang/srt/layers/attention/qsa/qsa_indexer.py#L468-L507",
+      "note": "The inspected indexer calls omit the optional scale. This neither establishes a production zero-scale failure nor excludes other callers."
+    },
+    {
+      "url": "https://github.com/fla-org/flash-linear-attention/blob/4a412ed603e1e389d0896e87e5265b75fa84c452/tests/modules/test_layernorm_gated.py#L118-L159",
+      "note": "The accepted gated-linear test uses norm bias=None independently of linear bias; the public wrapper exposes no norm-bias option. nn.LayerNorm defaults do not establish wrapper equivalence; source only."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/2abde627d973ad28d577133bdac5472bb00ee255/vllm/model_executor/layers/quantization/utils/nvfp4_emulation_utils.py#L754-L792",
+      "note": "Complete-module Torch2.14 CPU: positive-scale zero inputs stay zero; injected zero scale gives NaN without a proven caller. Legal block-scale underflow at0.001 refutes the owner's nonzero assertion;5 corrected controls pass. Not CUDA/model/CI or a new bug."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/b8c04dd3b455affd8d91f0ab436b815491c9af38/vllm/model_executor/kernels/linear/scaled_mm/humming.py",
+      "note": "Humming INT8 selects W8A16 schemas. A failed ideal FP32 bitwise diagnostic also affects the unchanged channel control; loading repair alone is not numerical qualification. Source/CPU case: docs/reproductions/humming-int8-scale-oracle/."
+    },
+    {
+      "url": "https://github.com/vllm-project/humming/blob/bb9f595d3bcecb6c241536aa0795528ffbfb7410/humming/include/humming/arith/epilogue_arith.cuh#L195-L220",
+      "note": "For BF16 activations the packed channel multiply follows narrowing; tensor scaling has an FP32 stage. Matched smem_writer/base_conversion source and3 CPU arithmetic controls demonstrate a second-rounding counterexample, not a compiled-kernel/model result."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/b5c8627078cdc41235e0e58a792df72df9299cc4/vllm/model_executor/layers/quantization/utils/humming/activation.py#L12-L22",
+      "note": "Pinned Humming emitter uses approximate division and an FTZ exponent; source does not establish downstream parity."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f8ff2135e5c9a1121e05c91820cfbdbe3d467427/csrc/activation_kernels.cu#L58-L86",
+      "note": "B300/Torch2.14 static INT8: round SiLU before mul; fresh8/8 exact. One-round reference failed1/8. No model/perf claim; docs/reproductions/static-int8-independent-reference/."
+    }
+  ],
+  "status": "hypothesis"
+}

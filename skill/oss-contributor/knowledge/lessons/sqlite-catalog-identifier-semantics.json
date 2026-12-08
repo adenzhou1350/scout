@@ -1,0 +1,22 @@
+{
+  "id": "sqlite-catalog-identifier-semantics",
+  "title": "Bind SQLite catalog relationships using SQLite identifier semantics",
+  "applies_when": "A SQLite schema inspector groups trigger or index catalog rows by table names and then compares them with table definitions, especially when CREATE TABLE and ON target spellings differ in ASCII case.",
+  "lesson": "Do not assume related sqlite_schema text fields have identical spelling just because SQLite resolves them to the same object. In the pinned trigger case, Records and ON records refer to one table but tbl_name retains the target spelling. An exact-string map silently omits its triggers, including after missing or drifted triggers. Resolve the relationship to the table's catalog spelling using SQLite's built-in ASCII NOCASE comparison, and use the same comparison in fallback queries. Preserve explicit main-schema selection so temp objects cannot redirect inspection. Pair clean, missing, changed and extra trigger cases with PRAGMA-shadow fallback and non-ASCII-distinct tables before calling a repair correct. Recheck both optimized and fallback producer/consumer paths after upstream refactors rather than mechanically choosing either conflict side.",
+  "avoid_when": "Built-in NOCASE is not Unicode case folding: JavaScript toLowerCase can merge identifiers SQLite keeps separate. Application data may require binary, locale-specific, ICU or custom collation rules; this lesson does not choose them. It is a native schema-owner correctness result, not a full Doctor/update workflow, concurrency, performance or other database-engine qualification. A passing conflict merge or existing suite does not establish unchanged metadata-query cost; retain and rerun the relevant query-count guard.",
+  "evidence": [
+    {
+      "url": "https://www.sqlite.org/datatype3.html#collation",
+      "note": "Official collation documentation defines built-in NOCASE as folding only the 26 ASCII uppercase letters; it is not a general Unicode normalization rule."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/2918067880d051624d344646b8121725d79be0cd/src/infra/sqlite-schema-contract.ts",
+      "note": "Submitted native schema-owner repair joins trigger targets to table catalog spelling with SQLite NOCASE. Its separate fallback query uses the same comparison. This source does not establish merge or full-workflow success."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/2918067880d051624d344646b8121725d79be0cd/src/infra/sqlite-schema-contract.test.ts",
+      "note": "Registered tests cover clean/missing/drifted/extra triggers, both ASCII target spellings, PRAGMA shadow fallback, cached/uncached connections and non-ASCII-distinct tables. After merging the upstream five-query/main-schema refactor, native Linux Node 24.16 owner proof reported 10 current-main regression failures versus 117 patched passes and 2 existing version-related skips. The upstream query-count guard also passed. Reused task-private dependencies; not full package, all-platform or end-to-end proof."
+    }
+  ],
+  "status": "validated"
+}

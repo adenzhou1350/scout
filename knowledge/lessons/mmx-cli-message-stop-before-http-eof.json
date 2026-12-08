@@ -1,0 +1,22 @@
+{
+  "id": "mmx-cli-message-stop-before-http-eof",
+  "title": "MiniMax CLI logical stream completion differs from HTTP EOF",
+  "applies_when": "Reviewing MiniMax-AI/cli text chat SSE completion, terminator checks or model adapters that wait for final output.",
+  "lesson": "At PR263 head098397da7114 and base33453cf, a real Windows/Bun1.4.3 loopback HTTP fixture sends the complete Messages event flow ending in message_stop but keeps the HTTP body open. Both commands wait for another read and raise the configured500ms idle timeout. The same held-open DONE fixture returns its JSON result. The peer fixes premature EOF without a terminal (base fails, peer passes) but only sets a flag for message_stop. Test logical protocol completion separately from transport EOF and premature disconnect. Preserve each observed case instead of calling the entire peer fix broken.",
+  "avoid_when": "Synthetic server behavior only, not a live MiniMax failure, new regression introduced by PR263 or our own fix/PR. Original chat tests pass6/6 on base and7/7 on peer; independent five-case cohort is3pass/2fail and4pass/1fail. No full suite, Linux, compiled binary, SDK cancellation, token billing or agent efficacy evidence. Existing SDK response ownership PR279 is separate; a command returning successfully does not prove the remote response or model generation was cancelled. Read current authors/heads before acting.",
+  "evidence": [
+    {
+      "url": "https://github.com/MiniMax-AI/cli/pull/263#issuecomment-6540190721",
+      "note": "Self-contained unchanged five-case native HTTP witness, exact source heads, normal/held-open DONE and message_stop controls, and premature EOF rejection. Author feedback, not a competing PR."
+    },
+    {
+      "url": "https://github.com/MiniMax-AI/cli/blob/098397da71144a248a3d47792eea7d581146d372/src/commands/text/chat.ts",
+      "note": "DONE breaks iteration, while message_stop sets streamCompleted without exiting it. Independent native observations retained in docs/reproductions/mmx-stream-terminal."
+    },
+    {
+      "url": "https://github.com/MiniMax-AI/cli/pull/279",
+      "note": "Existing peer repair concerns cleanup of SDK-owned SSE response bodies, a different entrypoint/ownership contract. This witness does not qualify or replace it."
+    }
+  ],
+  "status": "counterexample"
+}

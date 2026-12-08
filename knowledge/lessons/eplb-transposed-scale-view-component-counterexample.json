@@ -1,0 +1,14 @@
+{
+  "id": "eplb-transposed-scale-view-component-counterexample",
+  "title": "A transposed scale can become a contiguous zero-copy EPLB view",
+  "applies_when": "Reviewing RoutedExperts.get_expert_weights / _maybe_make_contiguous for 3D weight_scale tensors whose last two dimensions are transposed, especially stride (512,1,32).",
+  "lesson": "Do not infer an assertion failure merely because the input is noncontiguous or because torch.transpose returns a view. The exact current method restores the documented transposed scale to contiguous underlying order without changing the layer parameter or pointer. Four synthetic CPU component checks passed on Torch2.14. Keep producer shape/stride and alias evidence separate from this local transformation. Reproduction: docs/reproductions/eplb-scale-view-counterexample-20261119.",
+  "avoid_when": "This is not all-backend/producer reachability or full vLLM/EPLB integration. Sliced, padded or other noncontiguous layouts can still be rejected; a distinct supported failing producer, storage lifetime or alias bug needs its own evidence. Do not suppress those cases.",
+  "status": "counterexample",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/fd2b7ac40fba94906ad44c84b6a51e77c9fae8a8/vllm/model_executor/layers/fused_moe/routed_experts.py#L1331-L1415",
+      "note": "The source docstring gives the transposed shape/stride example; its implementation transposes only a qualifying weight_scale view before the assertion. The private Scout reproduction records four exact-fragment CPU observations, not an upstream suite result."
+    }
+  ]
+}

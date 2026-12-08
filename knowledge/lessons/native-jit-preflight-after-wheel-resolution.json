@@ -1,0 +1,66 @@
+{
+  "id": "native-jit-preflight-after-wheel-resolution",
+  "title": "Preflight the actual native JIT toolchain and runtime assets before GPU admission",
+  "applies_when": "An accelerator framework resolves and imports in a private environment, but the first model load or warmup invokes native JIT compilation or downloads optional cubin artifacts.",
+  "lesson": "Separate package resolution, CPU import, model/processor metadata, compiler/header compatibility, selected runtime assets and inference. Check child import paths and warmup calls against the target lock. Before GPU work, record the child-resolved compiler, CUDART_VERSION/include paths and tool PATH; CCCL rejects compiler/runtime-header major/minor mismatches. Where supported, use a reviewed canary without creating a CUDA context. Inspect the backend artifact lookup, exact prefix/version/hash and consumer-resolved private cache: hashing unused libraries does not prove reuse. FI0.7.2.post1 appends .cache/flashinfer/version/arch to FLASHINFER_WORKSPACE_BASE; public getters can query CUDA. Use the CPU spec-load route in docs/reproductions/bf16-router-weight-admission/jit-context-preparation.md. HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE do not block FlashInfer HTTP. Check the publisher wheel index too. Distinct Bmm_MxE4m3/Bmm_E4m3 artifact families or a changed cubin root/Ninja can invalidate another dtype/model cache. Resolve NIXL aliases/dependencies; another transport is no qualification. Run the known-answer baseline before the candidate in fresh processes after selected assets/builds are prepared. API readiness and graph capture do not prove first-request warmup. Preserve setup failures/timeouts and release only the proven-owned invocation. Details, measurements and limits remain in source-linked reproductions.",
+  "avoid_when": "Do not disable compiler compatibility, artifact checksum or TLS certificate checks to make the environment appear qualified. Do not change backend/model semantics or substitute an older asset to obtain a pass. A CPU compiler canary does not establish GPU ISA support, native ABI, complete JIT closure, inference correctness or a performance bound. Device visibility and a private venv are not isolation; use the authorized resource checks and owned-process cleanup for actual GPU work. Importing target packages may itself launch work and requires review. This is source-supported setup guidance, not measured setup savings, Scout yield or permission to execute model suggestions. The NIXL case installed only the meta plus CUDA13 wheel; the unused declared CUDA12 dependency was absent, so this is selected-route evidence rather than complete package-metadata closure. Small in-process transfers do not qualify a two-engine connector, remote hosts, RDMA or model correctness.",
+  "evidence": [
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/blob/946200de1ae94fc93fdd0926f0a13afd1fa7f0f1/flashinfer/jit/cpp_ext.py#L389-L413",
+      "note": "run_ninja resolves bare ninja through child PATH. Absolute venv Python does not add its bin directory; resolve the actual compiler/header/tool paths before JIT instead of installing globally."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/vllm/model_executor/layers/fused_moe/experts/trtllm_bf16_moe.py#L186-L241",
+      "note": "BF16 experts call FlashInfer's routed MoE at execution time. Review the selected version's loader/cache assets before GPU admission; an installed package and empty private cache are not an offline kernel closure. This source anchor is not a completed numerical test."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/tests/kernels/moe/test_trtllm_bf16_moe.py",
+      "note": "The real test reaches weight conversion and the BF16 runtime backend, beyond package import. Bind those artifact dependencies separately; do not count transport/setup failures as failed model or kernel assertions."
+    },
+    {
+      "url": "https://github.com/NVIDIA/cccl/blob/26210d7cce82c6edf31bfa631af27f2d29ce872a/libcudacxx/include/cuda/std/__cccl/cuda_toolkit.h",
+      "note": "The preprocessor compares compiler and runtime-header major/minor and rejects mismatches. This supports a pre-allocation compiler/header check, not universal compatibility of any toolkit pair."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/blob/946200de1ae94fc93fdd0926f0a13afd1fa7f0f1/flashinfer/jit/env.py",
+      "note": "The cubin directory is selected separately from the Python package, with environment override, optional matching cubin distribution and cache fallback. The presence of flashinfer-python alone does not establish complete runtime assets."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/blob/946200de1ae94fc93fdd0926f0a13afd1fa7f0f1/flashinfer/jit/cubin_loader.py",
+      "note": "get_artifact checks cached bytes/hash, then downloads and verifies a missing artifact. CPU import is not proof of all selected runtime assets."
+    },
+    {
+      "url": "https://flashinfer.ai/whl/flashinfer-cubin/",
+      "note": "The publisher maintains a dedicated wheel index with versioned release URLs and SHA256 fragments. Verify the selected entry and artifact, rather than treating a PyPI lookup failure as absence of an official release."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/requirements/kv_connectors.txt",
+      "note": "Release optional requirements pin NIXL1.5.0. Exact meta/CUDA13 PyPI wheel hashes and private-overlay canary outcomes are retained in docs/reproductions/nixl15-ucx-admission/README.md. This source URL identifies dependencies, not publicly hosted execution logs."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/distributed/kv_transfer/kv_connector/v1/nixl/connector.py",
+      "note": "The installed bytes (SHA256 e8099e902ce07cc1ef0b502629a2d8352ade9d23c39e7eec928f997e783fae0e) define NixlConnector = NixlPullConnector. A string-name assertion stopped the first owner harness before any generated case; its116.485s wall cost is retained, not a model failure."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/90309f6b742cdb1d6305778b81063918cf61be81/vllm/model_executor/layers/fused_moe/experts/trtllm_nvfp4_moe.py",
+      "note": "Selected NVFP4 execution reaches a distinct routed FP4 artifact family. Our scoped native follow-on remained INCONCLUSIVE after a300s transport/initialization timeout, not a passed/failed numerical or model check. Matching expert source and an earlier BF16 pass do not close these assets."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5d35ce3934a7804b298559d2d99eec33792e1eb9/vllm/v1/sample/ops/topk_topp_sampler.py",
+      "note": "Sampling can select FlashInfer independently of package import/graph mode. The first Qwen2.5 admission exhausted cold builds; a later prepared-cache module pair reached the HTTP assertions."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5d35ce3934a7804b298559d2d99eec33792e1eb9/vllm/model_executor/warmup/kernel_warmup.py",
+      "note": "FlashInfer autotuning has its own warmup gate. Enforce-eager did not disable it in the retained Qwen2.5 startup."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64015#issuecomment-6450099752",
+      "note": "Owner independent real Qwen2.5-0.5B/B300 HTTP pair: exact original/repaired protocol modules2pass/2fail vs4pass. Matched-module overlay, not full peer/Qwen3-8B CI, PD-freeze, accuracy or performance qualification."
+    },
+    {
+      "url": "https://huggingface.co/zkjzou/SWE-Verifier-Score-Only/blob/c3303bde9ac77f3f628ef41a8f73a55070acb370/processor_config.json",
+      "note": "Exact revision publishes inline processor metadata. A tokenizer-only snapshot and model-class import missed it; the retained B300 startup failed before ready, then exact-file CPU AutoProcessor import passed. Error text named preprocessor_config.json, so inspect the actual release rather than inventing that file. Three later real requests still compiled additional request-shape kernels after readiness. See docs/reproductions/swe-verifier-offline/real-model-admission-20261103/README.md for all failures, costs and boundaries; this is no quality or setup-savings measurement."
+    }
+  ],
+  "status": "validated"
+}

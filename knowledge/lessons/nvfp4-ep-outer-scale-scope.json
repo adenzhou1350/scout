@@ -1,0 +1,26 @@
+{
+  "id": "nvfp4-ep-outer-scale-scope",
+  "title": "Check NVFP4 EP outer-scale scope before adding cross-rank reduction",
+  "applies_when": "Reviewing static NVFP4 fused-MoE input_global_scale or a1_gscale across expert parallel all-to-all; a missing all_reduce is suspected to mismatch sender quantization and destination dequantization.",
+  "lesson": "Trace checkpoint metadata through the loader and scale aggregation into the actual prepare/expert path. FC1 input quantization before dispatch needs compatible outer scales at the destination; FC2 intermediate quantization stays on the resident expert rank, so different local FC2 scales alone do not demonstrate a transport error. At pinned vLLM commit 281bfa5e3, the inspected FI preparation uses the activation-scale helper with its EPLB flag. CPU scalar reads of trained Llama4 NVFP4 revision cab2ae9 found one FC1 scale across gate/up and all 16 experts in each of 48 layers. A separate published Qwen3 NVFP4 revision 8eb6a92 layer 0 has all 256 FC1 scalar entries equal 812.0. These data refute the hypothesized mismatch only for those inspected scopes; inspect actual scale metadata before scheduling another model run.",
+  "avoid_when": "Do not treat uniform examples, amax helper syntax or retrieval as universal NVFP4 EP correctness. Reopen for a supported immutable nonuniform FC1 checkpoint/config and matching pre-dispatch path, or contrary native evidence. The Qwen3 check covers only layer 0 and HTTP header/scalar ranges, not full-shard hashes. No native/model accuracy, speedup, policy benefit or saved-cost result follows; do not suppress a new contradictory caller.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/281bfa5e317d9d821582b712efc3c2cb8959caaa/vllm/model_executor/layers/fused_moe/prepare_finalize/flashinfer_nvlink_one_sided.py#L104-L149",
+      "note": "The one-sided prepare calls moe_kernel_quantize_input using a1_gscale before dispatch. Source inspection, not a new distributed numerical run."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/281bfa5e317d9d821582b712efc3c2cb8959caaa/vllm/model_executor/layers/quantization/utils/flashinfer_fp4_moe.py#L495-L504",
+      "note": "FI/Cutlass scale preparation calls amax_for_moe_activation_quant with enable_eplb; inspect its actual definition and the loader rather than inferring safety from a local maximum."
+    },
+    {
+      "url": "https://huggingface.co/RedHatAI/Llama-4-Scout-17B-16E-Instruct-NVFP4/tree/cab2ae98491335d52625f92fc6c72649292f5c9d",
+      "note": "Independent CPU reads inspected 2,304 stored F32 scales: all 48 FC1 layer groups uniform across 16 experts; FC2 local groups differ. Prior recorded header hashes and file stats checked, whole 69 GB hash not repeated. Eight inspected Git blobs match the original runtime source."
+    },
+    {
+      "url": "https://huggingface.co/RedHatAI/Qwen3-30B-A3B-NVFP4/tree/8eb6a921a78e99bac75feaf442a3f70360e5d9ba",
+      "note": "Primary config/index Git blobs verified. First-shard header plus a 3,060-byte scalar-only range gives layer 0 FC1 scales 812.0 for all 128 experts; no dense weight tensor, GPU, full-object SHA verification or backend admission."
+    }
+  ],
+  "status": "counterexample"
+}

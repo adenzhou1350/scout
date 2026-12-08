@@ -1,0 +1,22 @@
+{
+  "id": "hf-tree-cache-native-windows-capacity",
+  "title": "Hugging Face tree-cache source has a scoped native Windows route",
+  "applies_when": "Reviewing huggingface_hub tree-cache persistence, cached repository listings or their metadata consumers; preparing a native Windows check after verifying the exact source and dependencies.",
+  "lesson": "At5077876d472b, original tests/test_tree_cache.py runs20/20 without skips on native Windows/Python3.14.3 using exact editable hub2.5.0.dev0, httpx2 2.16.0 and a task-private installation. The complete unchanged module and normal root conftest cover disk read/write, memoization, branch refs, missing/corrupt metadata, metadata HEAD decisions and an actual Windows deep-folder round trip. Existing scout_native_run Windows Job capture preserves original inventory, source identities and cleanup. A process-local socket audit guard observes zero connect/DNS/sendto attempts. Do not replace the new httpx2 dependency with the host old httpx package or confuse the installed hub1.18 with current source.",
+  "avoid_when": "A setup/capacity result only: no defect, repair, new PR, Linux/full-suite or vLLM integration qualification. Upstream HEAD and Xet-availability fixtures are mocked; no actual model, remote Hub or Xet download ran. Windows long-path success does not cover every cache/symlink mode. The exact dependency inventory and wrapper are retained in docs/reproductions/hf-tree-cache-capacity; reevaluate changed commits. Installation took6.59s and the test command2.00s in this one task, excluding complete owner/source preparation; no efficiency or policy-effectiveness inference. Model output grants no execution or publication authority.",
+  "evidence": [
+    {
+      "url": "https://github.com/huggingface/huggingface_hub/blob/5077876d472bf0fbd8525b9dbb60f968c31f5302/src/huggingface_hub/_tree_cache.py",
+      "note": "Exact complete source for the newly scoped discovery path; native observation retained in docs/reproductions/hf-tree-cache-capacity."
+    },
+    {
+      "url": "https://github.com/huggingface/huggingface_hub/blob/5077876d472bf0fbd8525b9dbb60f968c31f5302/tests/test_tree_cache.py",
+      "note": "All20 original cases executed unchanged on Windows, including the Windows-only deep-folder test. Mocked network metadata decisions are not actual network validation."
+    },
+    {
+      "url": "https://github.com/huggingface/huggingface_hub/blob/5077876d472bf0fbd8525b9dbb60f968c31f5302/setup.py",
+      "note": "Current core requirements use httpx2>=2; the exact task-private resolution is retained. Earlier installed httpx0.28/hub1.18 do not qualify this commit."
+    }
+  ],
+  "status": "validated"
+}

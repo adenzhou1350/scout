@@ -1,0 +1,26 @@
+{
+  "id": "buffer-content-liveness-before-alias-repair",
+  "title": "Trace buffer content liveness before treating storage aliases as corruption",
+  "applies_when": "Intermediate tensor views share scratch storage, or graph metadata holds a persistent transformed buffer, and a proposed repair does not trace producers, later consumers and refreshes.",
+  "lesson": "Separate Python object lifetime from the interval during which its current contents are needed. Read the planner and complete apply path; list producer, last consumer and next overwrite for each scratch buffer. A two-workspace ping-pong pipeline intentionally aliases nonadjacent intermediates while keeping each operation's live input and output distinct. In pinned vLLM Humming, reversed required_buffers alternate workspaces, and the indexed, grouped and batched apply methods sequence input processing, w13, activation/input processing and w2 before optional reduction or unpermute. An offset-zero view or multiple retained tensor objects alone does not establish corruption. Require a reachable old-content consumer after overwrite, or a stream-order violation, before designing a repair.",
+  "avoid_when": "Static call order is not proof of asynchronous ordering, external backend behavior, numerical correctness or race freedom. Trace streams/events, returned aliases, bypassed processing and supported layouts. A stable pointer does not prove transformed contents refresh. Trace the full caller before a repair or model download: MTP already refreshes the mapping, so a shared-base-hook failure does not implicate MTP or justify a shared-base edit. CPU/recording and extracted CUDA probes establish only their own boundaries. A later real B300 DFlash2 case did show manager640/kernel128 stale tables and acceptance restoration with the scoped refresh, but only5/6 outputs matched the workaround, failing its predeclared exact-output criterion. Do not turn acceptance or mapped-table equality into model-accuracy, speedup, reported-B200-root-cause or policy-benefit claims. Check actual draft geometry, reject this explanation when no split exists, and preserve release/main hook differences. A substring in echoed/truncated reasoning is not an answer-accuracy oracle; use a valid model evaluation and the project's non-batch-invariant comparison contract. These cases do not qualify all scratch reuse.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/8c60cf07b3df3b289c310fbd45a382a10709d9ab/vllm/model_executor/layers/fused_moe/experts/fused_humming_moe.py#L454-L633",
+      "note": "The planner documents distinct neighboring workspaces, computes their maximum capacity and alternates reversed required_buffers. This supports intentional nonadjacent storage reuse, not runtime correctness."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/8c60cf07b3df3b289c310fbd45a382a10709d9ab/vllm/model_executor/layers/fused_moe/experts/fused_humming_moe.py#L184-L249",
+      "note": "process_input can return an already scaled input or request processing into quanted_input; activation disallows the prequantized bypass. Trace the realized result, not only a requested destination."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/8c60cf07b3df3b289c310fbd45a382a10709d9ab/vllm/model_executor/layers/fused_moe/experts/fused_humming_moe.py#L792-L1153",
+      "note": "Complete indexed, grouped and batched consumers expose the ordered producer/use chain and externally supplied outputs. No external Humming execution or stream/numerical result is claimed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63587#issuecomment-6402513700",
+      "note": "CPU DFlash-only caller5 checks pass; shared-base proposal withdrawn because MTP already refreshes. Native vLLM0.32 real4B B300/FA group640/128: original0.2803% acceptance and0/8 sampled maps correct; workaround31.7492%, scoped fix32.0667%, each8/8 correct, FULL updates retained. V1 exact output5/6 FAIL. Fixed100 GSM8K target75/workaround75/candidate72: quality gate FAIL retained. V4 logprob collection reproduces each arm's100 sequences exactly;73/100 agree cross-arm. All27 first forks pass unchanged project top5 comparison, but this is not an accuracy oracle: two-token logprob gaps reach0.25 nats and shared top5 cross-arm changes0.30808. Compare only the shared generated prefix, retaining prompt identity and batch/cache confounds. GDN does not support batch-invariant0.32, so that diagnostic stopped. Attribution remains unresolved, not Ready; no speedup/CI/paper benefit claim. Private scripts/summary: docs/reproductions/dflash-mapped-table-refresh/."
+    }
+  ],
+  "status": "counterexample"
+}

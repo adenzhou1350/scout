@@ -1,0 +1,15 @@
+{
+  "id": "current-normative-marker-contract",
+  "title": "Marker comparisons require the current normative contract",
+  "applies_when": "Reviewing pypa/packaging markers.py comparison operators, _eval_op, or a proposed oracle that assumes every non-version ordering comparison uses Python lexical ordering.",
+  "lesson": "The current PyPA dependency-specifier specification explicitly discourages ordered String-field comparisons and tells installation/locking tools to treat >=/<= as equality and >/< as false. Historical PEP508 text describes different fallback semantics, so a remembered language rule or old PEP is insufficient. At Packaging78d8673, original TestOperatorEvaluation.test_new_string_rules covers the current rule. Four public Marker.evaluate controls matched the current normative result, including the model-proposed os_name comparisons; full original marker/requirement modules passed7687 tests on native Windows3.14.3. No target fix was justified. Read the current specification and applicable original tests before executing a newly invented assertion. Scope ownership history by actual files and changes: merged range-query PR1471 does not own the independent Requirement.__replace__ introduced in PR1377.",
+  "avoid_when": "Do not infer that every Marker, Version field, Set field, parser, platform or future revision is correct. This negative is about the declared String ordering rule and four concrete owner-exposed controls on one stack; it is not full specification conformance, a prospective comparison, recall or cost efficacy. A later normative change or distinct reachable counterexample can reopen. A source-scoped note is advice, not an automatic rejection. Incorrect PR attribution is not itself proof of a missed real defect; the inspected noncanonical replacement examples worked, while a whitespace-padded invalid name was rejected.",
+  "status": "validated",
+  "evidence": [
+    {"url": "https://packaging.python.org/en/latest/specifications/dependency-specifiers/#marker-comparisons", "note": "Current normative String-field comparison behavior read on2026-10-31; recheck on transfer because this page can change."},
+    {"url": "https://peps.python.org/pep-0508/#environment-markers", "note": "Historical fallback wording differs; do not silently use it as the current expected-result oracle."},
+    {"url": "https://github.com/pypa/packaging/blob/78d8673da4d275bb7aee0126a5edc3cf90976af1/src/packaging/markers.py", "note": "Exact production comparison table and evaluator; full module imported from verified raw Git source."},
+    {"url": "https://github.com/pypa/packaging/blob/78d8673da4d275bb7aee0126a5edc3cf90976af1/tests/test_markers.py", "note": "Original current string-ordering tests, retained unchanged in the complete related-module execution."},
+    {"url": "https://github.com/pypa/packaging/pull/1377", "note": "Requirement.__replace__ attribution from current Git history, distinct from range-query PR1471."}
+  ]
+}

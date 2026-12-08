@@ -1,0 +1,26 @@
+{
+  "id": "checkpoint-keys-versus-backend-runtime-quantization",
+  "title": "Separate checkpoint quantization keys from the selected backend's runtime config",
+  "applies_when": "A MoE support predicate accepts activation_key but only checks weight_key, especially Marlin FP8/W4A16 fallback selection.",
+  "lesson": "Trace backend selection through make_*_moe_quant_config and the actual experts constructor before rejecting a nonempty activation key. In vLLM0f6b2619, the FP8 oracle can select Marlin using checkpoint keys, then explicitly builds fp8_w8a16_moe_quant_config. The constructor asserts a W*A16 runtime configuration. Nonempty incoming activation_key does not by itself prove that quantized activations reach this kernel. Do not add activation_key is None blindly: it can reject a legitimate mixed-precision fallback. Actual W4A8 FP8 and INT8 oracles have their own backend enumerations; their labels alone do not establish a Marlin route.",
+  "avoid_when": "This source audit refutes the specific ignore-activation-key/silent-corruption inference, not every possible combination, all callers, GPU numerics, model loading or current future revisions. A separately traced supported producer that preserves an incompatible runtime config can reopen the claim. A constructor assertion is not a performance or full-serving correctness result.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/vllm/model_executor/layers/fused_moe/experts/marlin_moe.py#L566-L620",
+      "note": "Weight-key support predicate is followed by a W*A16 constructor invariant; unused predicate parameter alone is not silent runtime corruption. Static source only."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/vllm/model_executor/layers/fused_moe/oracle/fp8.py#L722-L768",
+      "note": "Selected MARLIN explicitly constructs fp8_w8a16 config after FP8-key backend selection; this transformation must survive a proposed predicate repair. No GPU execution in this audit."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/vllm/model_executor/layers/fused_moe/oracle/w4a8.py#L31-L77",
+      "note": "W4A8 FP8 selects CUTLASS/HUMMING, not Marlin in this enumeration. Bounded dispatch evidence, not an exhaustive caller search."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/vllm/model_executor/layers/fused_moe/oracle/w4a8_int8.py#L28-L68",
+      "note": "W4A8 INT8's observed enumeration is CPU_INT4; a hypothetical W4A8 Marlin input is not a supported caller witness."
+    }
+  ],
+  "status": "counterexample"
+}

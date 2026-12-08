@@ -1,0 +1,30 @@
+{
+  "id": "resource-accounting-preserve-readable-ancestors",
+  "title": "A more specific cgroup mount can hide a readable ancestor constraint",
+  "applies_when": "Resolving Linux cgroup memory capacity or headroom for a container, CPU model backend or agent worker from /proc/self/cgroup and /proc/self/mountinfo, especially when a full hierarchy and delegated or bind-mounted subtree are both visible.",
+  "lesson": "Separate the accounting hierarchy from its filesystem views. A bind mount rooted at the process's own cgroup can expose its local limit while a wider readable mount exposes a tighter parent or sibling-charged headroom. Selecting the most specific mount root and stopping the walk there can overestimate capacity. Inspect actual membership, mount roots and readable ancestors, then use the tightest applicable limit/headroom rather than treating the closest view as the whole accounting domain. In vLLM PR64104 at f9562474, exact-module offline Linux checks corroborated the ordinary nested and sibling-headroom fixes, but both mount orders in a full-hierarchy plus child-alias fixture returned 1 GiB instead of the parent's 512 MiB. An independent temporary-file/symlink fixture and a small case appended to the author's test file agreed. Feedback went to the existing author; no competing PR was opened. Stub absent external cgroup paths as well as present ones: the PR's simulated v1 co-mount case otherwise read the real sandbox's v2 limit first. The author fixed the readable-parent and fixture-leakage findings at 3d0f1a0. An unchanged four-case independent fixture then changed from 2 passes/2 failures on f9562474 to 4 passes, while the new original test file selected 31 cgroup cases with no failures (6 unrelated cases deselected). Preserve the original failure and its revision; it is no longer an unfixed claim against that new head. Later independent live-v2 checks used genuine2GiB systemd-user services, exact tracked Python packages at merge-base6aa70c4b/head3d0f1a0 and real package imports with existing Torch2.13 dependencies. Root memory.max was absent; the process leaf limit was2147483648. Original limit/usage bothNone caused2 assertion failures; explicit opt-in repaired both. Disabled and unset controls each passed, preserving the release default. All4 services/captures exited cleanly; this corroborates the basic walk without repeating the author-reported stronger real alias case.",
+  "avoid_when": "Do not infer hidden ancestor limits, assume every wider mount is readable, or fix all layouts by blindly reversing one sort. Namespace-relative membership, permissions, missing controllers, cgroup v1 and concurrent migration need separate handling. File-fixture failures do not prove a live nested-kernel, OOM or CPU-serving reproduction. The observed two-module overlay used an older installed package, not a complete peer build or CI. The author's privileged Docker/cgroup-write/drop_caches reproduction was not executed. Existing Scout headroom code already prefers the widest applicable mount; this lesson is no shared policy change, automatic lead verdict, measured savings or paper-efficacy claim. The live follow-up reads limit and finite positive usage only; it does not prove live alias/ancestor-pressure/v1 behavior, OOM prevention, KV allocation, current-main compatibility or a full build. No OOM allocation, shared cgroup mutation or GPU was used. A minimal psutil/regex environment failed because real vLLM imports Torch; preserve that setup error and reuse complete dependencies instead of faking imports.",
+  "evidence": [
+    {
+      "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html#what-is-cgroup",
+      "note": "The kernel documents hierarchical controller restrictions: nested controls cannot override restrictions closer to the hierarchy root. This supports the accounting invariant, not any particular mount parser or project qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f95624741dcf241e60ff9745fc79611dc7de061e/vllm/utils/cpu_resource_utils.py",
+      "note": "Exact peer source selects the containing mount with the most specific root, then walks only to that mount point. Source-path advice applies to this mechanism; future revisions need fresh inspection."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64104#issuecomment-6453579445",
+      "note": "Public scoped feedback includes the tested two-order counterexample, two healthy independent controls, and a separate unchanged-test fixture leakage failure. Python3.12.10/Torch2.13, exact envs.py and CPU-resource module overlays on vLLM0.32.0; no GPU, privileged container, cgroup mutation, cache clearing, live OOM or model-serving evaluation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/3d0f1a0bb86e58d530c5bc3e349f3361ab4fc587/vllm/utils/cpu_resource_utils.py",
+      "note": "Updated author source chooses the widest containing mount. The limited independent component comparison fixes the original two-order counterexample; unreadable or otherwise untested mount layouts are not thereby qualified."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64104#issuecomment-6464368194",
+      "note": "Independent follow-up of the repaired exact modules: unchanged owner fixture old2P/2F to new4P, original new cgroup selection31P/6deselected. Same Python3.12/Torch2.13/vLLM0.32 overlay, CUDA uninitialized; no live hierarchy, OOM, whole branch, uv workflow or official-CI qualification. The same public feedback later adds independent real2GiB kernel-v2 limit/usage corroboration with genuine imports, old2assertion failures/new2passes plus2 legacy-mode passes. Exact tracked6aa/3d Python, existing Torch2.13, no CUDA initialization or OOM; not a live alias/parent-pressure or full-CI qualification."
+    }
+  ],
+  "status": "counterexample"
+}

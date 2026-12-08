@@ -1,0 +1,22 @@
+{
+  "id": "cache-freshness-retains-subsecond-source-identity",
+  "title": "Keep observable source timestamp changes in strict cache freshness",
+  "applies_when": "A checkpoint or source-file cache promises to detect an updated source and compares file size/mtime, especially with a timestamp tolerance or a sandbox that preserves only regular bytes.",
+  "lesson": "Check the actual file identity at the target read, not just a serialized manifest. Existing vLLM PR64716 head49b26020025d fixes a2s checkpoint update, but its abs(mtime_delta)>1s comparison misses a same-size0.5s rewrite. Independent native real Torch save/load and NumPy cache checks use complete base/peer weight_utils plus their same-pin cpu_resource_utils and installed vLLM0.32/Torch2.13 dependencies. Baseline has1pass/2assertion failures; peer2pass/1failure, with direct reads confirming the intended updated tensor and unchanged-cache hits avoiding source deserialization. Before trusting this result, an invalid sandbox attempt was rejected because file export/recreation changed mtimes and failed the unchanged-cache control. The valid fixture recreates and verifies declared actual os.utime nanosecond metadata before target reads. For strict source identity, do not discard a timestamp change that the filesystem actually records merely because another filesystem may be coarse.",
+  "avoid_when": "This is not a recommendation to tighten advisory TTLs or a proof that size+mtime detects equal-metadata content replacement. Coarse/preserved timestamps, concurrent writers, reader locks, malformed manifests and atomic cache publication need separate contracts. Do not call invalid metadata-persistence controls target passes or silently extend a sleep until a test passes. Peer/source modules with older real dependencies are not a full current build, native GPU/model/serving qualification or proof of a repaired PR. Keep the original author's ownership; feedback and this single known-case witness do not measure Scout efficacy, generalization, costs or paper novelty.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/49b26020025dea1a5361f3efd34e96e7ef47aa23/vllm/model_executor/model_loader/weight_utils.py",
+      "note": "Exact existing author head with source manifest and greater-than-one-second mtime tolerance; complete original file tested, not a copied toy helper. Base iterator equals inspected main24420b7a."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64716#issuecomment-6522095347",
+      "note": "Our independent real-file subsecond counterexample and positive/negative controls, scoped hybrid CPU runtime disclosure, and standalone reproducer. No competing PR or acceptance claim. Portable results in docs/reproductions/npcache-mtime-boundary."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/64696",
+      "note": "Original report by Ningke-Li contains separate vLLM0.32 model-loading evidence. That reporter evidence is not our model evaluation."
+    }
+  ],
+  "status": "counterexample"
+}

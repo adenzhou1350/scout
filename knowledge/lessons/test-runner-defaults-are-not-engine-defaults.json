@@ -1,0 +1,22 @@
+{
+  "id": "test-runner-defaults-are-not-engine-defaults",
+  "title": "Compare real runner defaults before reusing a model witness",
+  "applies_when": "Transferring a direct vLLM LLM smoke to tests/conftest.py VllmRunner, or preparing Qwen3.5 hybrid/Mamba tests with prefix caching.",
+  "lesson": "Compare effective configurations, not only explicit kwargs. At vLLM 5ea8301, VllmRunner defaults enable_chunked_prefill to False, while SchedulerConfig defaults to True; MambaModelConfig requires chunked prefill whenever prefix caching is enabled. A real cached Qwen3.5-0.8B LLM.chat pair completed on the installed 0f6b26191/Torch2.14 B300 runtime, but the project fixture then failed configuration validation before generation when that argument was omitted. Explicit True matches the successful reference mode; disabling prefix caching merely to pass would change the comparison. Collection and EngineArgs dataclass construction both succeeded before the later full configuration assertion, so neither establishes runnable model configuration. Compare helper defaults and model-specific coupled constraints before spending on model startup, and retain setup failures separately from target regressions.",
+  "avoid_when": "This is a configuration counterexample, not a claim that VllmRunner or the model is generally broken. Source contracts were checked on 5ea8301; the native package was 0f6b26191 with exact affected decoder overlays, not a full latest-main build. The final contributed test remains separately subject to native qualification and human review. Do not extrapolate this flag to all models, change shared defaults, weaken an invariant, or turn collection/CPU preparation into a serving, accuracy, performance or research-efficacy result.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5ea8301982648ac444ea01368ecb1b064f6de7bc/tests/conftest.py",
+      "note": "VllmRunner documents its changed defaults and defaults enable_chunked_prefill to False, then forwards it into the real LLM constructor. Public source establishes helper behavior, not the separately retained native result."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5ea8301982648ac444ea01368ecb1b064f6de7bc/vllm/config/scheduler.py",
+      "note": "SchedulerConfig defaults enable_chunked_prefill to True; an explicit fixture override is not equivalent to leaving engine selection alone."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5ea8301982648ac444ea01368ecb1b064f6de7bc/vllm/model_executor/models/config.py",
+      "note": "MambaModelConfig.verify_and_update_config asserts that prefix caching requires chunked prefill. This is the observed pre-generation invariant, not the PyNv caller-device regression."
+    }
+  ],
+  "status": "counterexample"
+}

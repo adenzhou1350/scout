@@ -1,0 +1,46 @@
+{
+  "id": "virtual-path-contract-before-host-path-rules",
+  "title": "Validate virtual paths against the interface, not host filename rules",
+  "applies_when": "An abstract filesystem adapter forwards paths to a native or permissive backend, or a candidate labels backslashes, colons, empty roots or dot elements invalid without checking the exposed interface. Protocol-selected subclasses may also expose different operations for the same local file.",
+  "lesson": "Identify the path namespace before choosing a validator or fixture. Go io/fs uses slash-separated relative paths on every OS: dot alone is the root; empty names, leading/trailing slashes and embedded dot/dot-dot/empty elements are invalid. Backslash and colon can be valid literal characters and must not be reinterpreted as separators. Validate before backend dispatch. Test invalid names with a recording backend to distinguish adapter rejection from incidental backend errors; retain successful root, sorted-directory and literal-character controls. Use an in-memory backend that implements the virtual namespace when native OS filename rules differ. Check existing callers/tests for invalid roots instead of weakening the validator to retain green tests. Conversely, Click Path is deliberately local: path_type converts the result representation, not the validation backend. A cloud path object does not expand that supported contract; inspect the maintained boundary before treating local os.stat/os.access as a bug. Compare the actual public class and resolved method for plain local and file:// spellings before transferring fs.mv semantics. At pinned UPath main, WindowsUPath rejects an existing directory target, but FilePath uses UPath.rename and moves the file inside while returning the directory. Confirming this behavior does not decide whether changing a documented nonstandard interface is compatible; ask about intent before patching. Existing CPU-GCS has a real cryptography extension; task-private pinned pytest/fsspec/SMB wheels let the same UPath commit run its five original local/memory/core/registry/relative modules offline. Recheck actual imports and pins for a new task rather than inferring runnable payloads from distribution metadata.",
+  "avoid_when": "Do not apply io/fs restrictions to native os paths or extractors that intentionally use another namespace. A virtual name being valid does not establish native representability, containment or safety against symlinks. fstest.MapFS controls do not qualify an OS backend. An adapter-contract failure alone is not proof of security exploitation, data deletion or a novel upstream bug. Click3888 is an out-of-scope feature request/source inspection, not native cloud-service or all-Path validation; no repair/publication follows. Available advice is not measured discovery yield or cost savings.",
+  "evidence": [
+    {
+      "url": "https://pkg.go.dev/io/fs#ValidPath",
+      "note": "Official namespace contract: paths are slash-separated even on Windows; backslash and colon remain valid literal characters. This is interface semantics, not a host filesystem test result."
+    },
+    {
+      "url": "https://pkg.go.dev/io/fs#WalkDir",
+      "note": "Official traversal example uses dot as the root of os.DirFS; the package path-name contract excludes the empty string."
+    },
+    {
+      "url": "https://github.com/spf13/afero/blob/eb6a92826ea568e3f40ab91fcbda8d2b38b61d3e/iofs.go",
+      "note": "At this exact revision IOFS.Open and ReadFile check fs.ValidPath, while ReadDir directly dispatches Fs.Open. Inspect the current source before transfer; this anchor does not establish publication, novelty or all-platform qualification."
+    },
+    {
+      "url": "https://pkg.go.dev/testing/fstest#MapFS",
+      "note": "Standard-library in-memory filesystem supports interface-level controls without importing native host path interpretation. This is a fixture option, not a substitute for native runtime verification."
+    },
+    {
+      "url": "https://github.com/pallets/click/issues/3888#issuecomment-6295644258",
+      "note": "The member response states local-only Path semantics and recommends a separate CloudPath type; another contributor's proposed reinterpretation is not approval."
+    },
+    {
+      "url": "https://github.com/pallets/click/blob/2247b35ea1c47c727d7a06e51fa280e12a863ff6/src/click/types.py#L1078-L1080",
+      "note": "Pinned Path documentation describes path_type as result-type conversion, useful for pathlib.Path. Source/contract evidence, not executed cloud or native tests."
+    },
+    {
+      "url": "https://github.com/fsspec/universal_pathlib/blob/827574045b1fecad52f7af3cfeeab3ecd9a0d0e8/upath/core.py#L1903-L2003",
+      "note": "Public file:// directory-return behavior reproduced independently on Windows and isolated Linux. Linux five original modules:1002 pass/5 skip/1 original xfail; exact public script also passes output assertions. Not cloud/full CI or accepted repair semantics."
+    },
+    {
+      "url": "https://github.com/fsspec/universal_pathlib/blob/827574045b1fecad52f7af3cfeeab3ecd9a0d0e8/upath/implementations/local.py#L118-L150",
+      "note": "Plain local WindowsUPath resolves LocalPath.rename; explicit file:// resolves FilePath/UPath.rename. Actual public class/method and file effects were observed."
+    },
+    {
+      "url": "https://github.com/fsspec/universal_pathlib/issues/569",
+      "note": "Minimal independently executed public reproduction and compatibility question, awaiting maintainer direction. No qualified PR, acceptance, model-quality or cost-saving claim."
+    }
+  ],
+  "status": "validated"
+}

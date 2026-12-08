@@ -1,0 +1,26 @@
+{
+  "id": "aiosqlite-stop-future-loop-ownership",
+  "title": "aiosqlite shutdown completion cannot assume one asyncio loop",
+  "applies_when": "Reviewing aiosqlite Connection.stop/close and proposals that cache one asyncio Future across synchronous cleanup and callers in different event loops.",
+  "lesson": "At peer PR404 head eb572ba27081, stop() stores the Future created for its caller loop. If synchronous stop runs with registered but inactive loop A while close is already queued in running loop B, close awaits that pending A-owned Future and raises a different-loop RuntimeError. Real SQLite and event gates reproduce the path on Windows3.14 and offline Linux3.12. Normal SQL/close and same-loop concurrent-close controls pass. Base9b127cecc7de times out; peer399 d3aab500 passes the same three checks. Preserve completion ownership across this boundary; same-loop green tests alone do not cover it.",
+  "avoid_when": "This is a remaining known-source peer-repair case, not our new defect discovery/PR or a claim that404 breaks a previously passing cross-loop base. Both peers original31-case suites pass on both platforms; base original30 passes. The three controls do not qualify all races, cancellation, thread-safe mutation, supported versions, full CI, lint/typing or a production workload. No patch or global algorithm is recommended solely from these controls. Follow the existing authors and current heads. Model, policy-effectiveness and normalized cost benefits were not tested.",
+  "evidence": [
+    {
+      "url": "https://github.com/omnilib/aiosqlite/pull/404#issuecomment-6524103269",
+      "note": "Same independent three-case source/oracle for base and both unmodified peer implementations; Windows/Linux agree. Self-contained real-SQLite witness and exact source heads are public in the comment. No GPU/model calls."
+    },
+    {
+      "url": "https://github.com/omnilib/aiosqlite/blob/eb572ba27081dca15aa71d7e2a7cf7aea94946aa/aiosqlite/core.py",
+      "note": "Caches _stop_future from the first caller and returns it on later stop() calls; close awaits that result."
+    },
+    {
+      "url": "https://github.com/omnilib/aiosqlite/blob/9b127cecc7de843bf4f343b6da63b641866533fb/CHANGELOG.md",
+      "note": "0.22 synchronous stop supports cleanup without an active event loop; 0.15 documents connections used from multiple loops."
+    },
+    {
+      "url": "https://github.com/omnilib/aiosqlite/pull/399",
+      "note": "Independent same-head three-case witness and original31-case suite pass on both tested platforms; this does not prove every lifetime/cancellation path or maintainer acceptance."
+    }
+  ],
+  "status": "counterexample"
+}

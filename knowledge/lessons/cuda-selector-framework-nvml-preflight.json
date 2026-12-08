@@ -1,0 +1,30 @@
+{
+  "id": "cuda-selector-framework-nvml-preflight",
+  "title": "CUDA UUID enumeration does not prove framework NVML selector compatibility",
+  "applies_when": "Preparing native framework tests that combine CUDA_VISIBLE_DEVICES with framework-owned NVML or memory queries, including historical DeepSpeed adapters and vLLM test utilities.",
+  "lesson": "Preflight the actual framework memory-query path as well as Torch device enumeration before launching the full distributed suite. CUDA accepts UUID selectors, but the pinned DeepSpeed adapter below parses visible selectors as integers when NVML is available. A successful Torch UUID probe therefore does not establish that training initialization will work. Prefer a compatible adapter; if a task requires legacy integer selectors, recheck their live physical UUID mapping and prove the resulting CUDA ordinals in a separate process. Keep a fork-based pytest parent CUDA-cold. Record an environment failure separately from the candidate assertion; do not launch the candidate when baseline controls never reach it. A separate complete vLLM tests.utils witness confirmed integer/reordered masks pass while a full UUID raises ValueError; the existing platform mapping resolved it with CUDA uninitialized. The affected peer PR catches that exception and returns None, bypassing its wait by source analysis, not a completed peer-server test. Distinguish CLI device_ids, visible ordinals, physical NVML indices and the CUDA mask; UUID fallback in one does not qualify another. Follow the existing author's PR rather than duplicating the fix. Reproduction and limits: docs/reproductions/vllm-visible-nvml-mapping/README.md.",
+  "avoid_when": "Do not assume current DeepSpeed, other adapters, MIG, or NVML-disabled configurations use the same implementation. Integer ordinals are not stable resource identities. CPU/NVML metadata checks do not prove CUDA ordinal enumeration, memory ownership, server teardown, XPU/ROCm behavior or a whole peer PR. This advice neither grants GPU access nor proves an allocator lock, isolation, model correctness or lower end-to-end validation cost.",
+  "evidence": [
+    {
+      "url": "https://raw.githubusercontent.com/deepspeedai/DeepSpeed/a20acd1d79347ffaf6fcd9af759f529a8a72f864/accelerator/cuda_accelerator.py",
+      "note": "The pinned _get_nvml_gpu_id integer-parses CUDA_VISIBLE_DEVICES; available_memory calls it when pynvml is enabled. This establishes the version-specific compatibility mechanism, not a portable failure rate."
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html",
+      "note": "NVIDIA documents UUID selectors, visible-device enumeration order and PCI_BUS_ID ordering; CUDA support alone does not specify a third-party adapter's parsing."
+    },
+    {
+      "url": "https://github.com/deepspeedai/DeepSpeed/blob/a20acd1d79347ffaf6fcd9af759f529a8a72f864/CONTRIBUTING.md",
+      "note": "The distributed CUDA test instructions require pytest-forked and explain why CUDA initialization before fork is unsafe."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/55830#issuecomment-6450591836",
+      "note": "Independent complete-module metadata witness: 3 pass/1 fail, zero skips/setup errors; integer controls and the platform UUID mapping pass, test-utility UUID parsing fails with CUDA uninitialized. Peer helper body matches the executed current module; no whole-peer-head, server, MIG or performance qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/a75277a0a1db82d5929a41b11ead4abd2ac5c9c0/tests/utils.py",
+      "note": "The complete executed tests.utils bytes match this revision; get_physical_device_indices integer-parses the CUDA mask. Current RemoteOpenAIServer separately queries direct NVML indices, so a helper control is not proof that the full server already uses the platform mapping."
+    }
+  ],
+  "status": "validated"
+}

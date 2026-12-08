@@ -1,0 +1,30 @@
+{
+  "id": "fp8-storage-dtype-before-activation-cast",
+  "title": "FP8 weight storage is not an unquantized activation dtype contract",
+  "applies_when": "A multimodal embedder or other wrapper casts float activations using a quantized projection weight dtype, especially after replacing a native Linear with online FP8.",
+  "lesson": "Trace the actual installed dependency, real constructor, replacement/loader and selected consumer. torch.float8_e4m3fn is_floating_point is true, so an integer-storage guard alone does not make weight.dtype a safe input dtype. At vLLM0f6b2619 / Transformers5.20.2 on B300, the actual online FP8 Cutlass projection accepted BF16 input and produced finite BF16 output, while the unchanged Gemma4VisionPatchEmbedder cast float32 pixels to FP8 and its native dynamic-per-token quantizer raised the reported Float8 error. First verify tower quantization eligibility and assert the actual QuantFP8 dispatch before a verdict. A valid initial low-level default-config test did not raise; its original dispatch was not directly recorded. The explicit eager CompilationMode.NONE/custom_ops=[all] run bound forward_cuda and reproduced. Keep both outcomes rather than calling default-path success a refutation of the serving report. An existing selective-ignore control can localize the boundary: keeping only vision_tower.patch_embedder.input_proj BF16 left seven other actual vision linears FP8/native and completed a small full-tower forward; all eight FP8 linears reproduced the error. A same-stack public Gemma4-E4B real-weight eager smoke reproduced the startup error; selective stem exclusion retained112 actual FP8/native vision linears and generated White for a64x64 white image. The qualifying smoke used supported chunked prefill and an observation-only bound-dispatch read; an earlier owner enabled() callback failed outside its config context.",
+  "avoid_when": "Some kernels deliberately consume prequantized activations together with scale metadata, so FP8 input alone is not a universal bug. The initial component tests used small deterministic tensors; the later real-weight check is one eager image-generation sanity, not a model accuracy benchmark. It does not qualify SM120, another runtime, accuracy, numerical matrix error, performance, every quantizer or a proposed fix. Do not disable vision quantization merely to obtain a green result; a repair must respect its intended computation contract and prior integer-storage behavior. Finite output proves execution of this control, not quantization accuracy. This was verification of an existing public report, not a fresh discovery or a prospective evidence-selection win. Selective exclusion is a diagnostic or potential configuration workaround, not a root source repair or general pretrained-model qualification. Check the dependency's current contribution eligibility before drafting a fix.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63732#issuecomment-6415917151",
+      "note": "Independent actual-module/replacement/online-loader/native-quantizer contrast on B300; partial component scope is explicit. Retained tests, both results/costs and native/source fingerprints: docs/reproductions/gemma4-fp8-storage-cast/."
+    },
+    {
+      "url": "https://github.com/huggingface/transformers/blob/fadef7932e4aa54b0405eb5a1d2cf6f6b579ad5a/src/transformers/models/gemma4/modeling_gemma4.py",
+      "note": "Current Gemma4VisionPatchEmbedder floating-point predicate still includes FP8 storage; the earlier merged integer-storage work does not establish this activation contract."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ffcabb8c7ab3e066e1c77b55d7673e5d08cf26cc/vllm/model_executor/models/gemma4_mm.py",
+      "note": "Tower eligibility and recursive replacement are current-main byte-identical to the executed installed0f6b module. Whole environment/native binary is not claimed to be rebuilt at main."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/vllm/model_executor/custom_op.py",
+      "note": "CustomOp configuration selects device-specific versus possibly compiled forward_native implementations. Explicit mode and observed forward_cuda are part of the diagnostic, not incidental harness setup."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63732#issuecomment-6417189703",
+      "note": "Same public pretrained Gemma4-E4B weight identity, two fresh eager processes and supported chunked prefill: all-FP8 reproduces startup error; selective stem exclusion leaves112 FP8/native vision linears and generates White. One synthetic image only; not graph/default-mode, SM120, broad accuracy, performance or root repair. Owner callback/configuration failure and startup costs remain in docs/reproductions/gemma4-fp8-storage-cast/."
+    }
+  ],
+  "status": "validated"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "evs-slice-offset-is-not-media-token-count",
+  "title": "EVS embedding slices need their original placeholder coordinates",
+  "applies_when": "Investigating Qwen3-VL five-channel video-pruning M-RoPE recomputation when a chunked-prefill boundary is inside a video placeholder, including MRV2 embedding gathering.",
+  "lesson": "Distinguish prompt placeholder offsets, slice-relative starts, media-token counts and the model's retained embedding positions. Qwen3-VL video placeholders include timestamp/marker tokens; prompt-side retained video tokens can be lumped into the first frame while model-side positions retain several frames. Counting VIDEO/IMAGE tokens or finding the previous vision_start cannot be assumed equivalent to the original slice coordinate. On source90c4a1a7, unchanged at fc9b7e65, the published issue62969 witness has41/33/7 wrong-position tokens and decode deltas3/8/0 rather than1 for three interior cuts. Independent CPU controls reproduce this through both the actual EVS function and Qwen3VLForConditionalGeneration._recompute_mrope_positions, with packed embedding/position channels. Unchunked and outside-placeholder controls pass. Inspect the real caller: MRV2 EncoderRunner also slices encoder_output and MultiModalPruner invokes the same model entry without explicit placeholder offset/slice start. Preserve provenance across that boundary or prove an equivalent reconstruction before proposing a repair.",
+  "avoid_when": "This is independent confirmation of cipheraxat's existing report, not a new Scout-discovered bug, accepted fix, GPU/weighted-model engine run or performance/policy benefit. The model static method is real code but does not construct a model or execute MRV2. The witness uses the no-outer-marker layout to isolate the interior-cut defect; it does not establish all layouts, multiple-media cases or four-channel Qwen2.5-VL behavior. PR62975 closed unmerged after the reporter folded both the outer-marker issue62937 and interior-cut issue62969 into PR62959 at maintainer request; follow that combined author-owned repair. PR48835 addresses other media-boundary mapping cases. Check their current heads and reporter/maintainer plans before writing a competing patch. Synthetic position controls and an unchunked oracle alone cannot establish production accuracy. No particular interface redesign is qualified for full engine/runner behavior by these component/static-entry checks.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/62959#issuecomment-6523739102",
+      "note": "Folded head ebc4d63e13a3 independently checked on Linux/Python3.12/Torch2.14+cpu against current PR baseee9ba371: prior witness2 pass/2 fail on base,4 pass on head; complete unmodified M-RoPE module300 pass, zero skips/errors. Same older official8e2beaa3 CPU binaries. Exact Python source preserved; not current-main/full-build/weighted-model/runner/GPU/performance qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ebc4d63e13a3180a0bb984396d71144d214191c7/vllm/multimodal/video_prune/evs.py",
+      "note": "Current combined peer source uses explicit placeholder offsets for five-channel entries; older fallback remains separate."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/62975#issuecomment-6326852832",
+      "note": "The reporter owns PR62975. Independent Linux/Torch2.14+cpu check of head75ba108a: prior four-case component/static-entry witness gives2 pass/2 fail on fc9b7e65 and4 pass with the new offset keyword; all108 unmodified in-tree M-RoPE tests pass, including12 new cases, without skips/retries. Both arms share an older official CPU binary8e2beaa3. This does not independently qualify weighted-model/runner/GPU behavior, main, full CI or performance. Support the author's fix, not a competing PR."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/62969",
+      "note": "Original author report and CPU invariant witness, distinct from the first-chunk outer-marker and media-start boundary bugs. Attribution remains with the reporter."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/62969#issuecomment-6326344166",
+      "note": "Independent CPU confirmation through the real model static entry; two healthy controls and two failing invariants, without weights/GPU. MRV2 reachability is a source audit, not engine execution."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/fc9b7e654643844c1fd17fd54fcd86be86f67e2b/vllm/multimodal/video_prune/evs.py",
+      "note": "Reconstructs local_start/base using media counts, vision_start indices and per-slice timestamp detection."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/fc9b7e654643844c1fd17fd54fcd86be86f67e2b/vllm/v1/worker/gpu/mm/encoder_runner.py",
+      "note": "Current MRV2 gather path computes placeholder-relative start/end, then slices encoder_output."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/fc9b7e654643844c1fd17fd54fcd86be86f67e2b/vllm/v1/worker/gpu/model_states/mm_pruning.py",
+      "note": "Recompute forwards input IDs, sliced embeddings, existing positions and num_computed_tokens, without explicit placeholder/slice coordinates."
+    }
+  ],
+  "status": "validated"
+}

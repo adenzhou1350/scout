@@ -1,0 +1,12 @@
+{
+  "id": "vllm-gptq-dynamic-validation-frontdoor",
+  "title": "Check AutoGPTQ constructor validation before alleging a dynamic desc_act bypass",
+  "applies_when": "A vLLM AutoGPTQ MoE investigation sees override_config assigning per-layer desc_act and alleges that the expert method fails to reject grouped activation ordering.",
+  "lesson": "At f9db1756, AutoGPTQConfig.__init__ calls normalize_and_validate_gptq_desc_act before storing dynamic settings or dispatching a layer. That helper checks both base desc_act and every non-negative Mapping override: grouped desc_act=True is rejected; group_size=-1 is a separate channelwise case. Reading only override_config or AutoGPTQMoEMethod.__init__ misses this earlier guard. Inspect the constructor/helper and actual configuration entry point before buying a GPU reproduction or proposing another rejection check. This source-only investigation found no new supported bypass for this mechanism; original model NEEDS_CONTEXT outputs were preserved, not rescored.",
+  "avoid_when": "Pinned source counterexample, not executed vLLM correctness or a no-bug verdict for all GPTQ inputs. Reopen for changed validation, a real supported entry point bypassing the constructor, or a different loading/dispatch failure. Mutating an already validated object or using a deliberately unsupported checkpoint does not establish that supported bypass.",
+  "status": "counterexample",
+  "evidence": [
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/quantization/auto_gptq.py#L104-L161", "note": "Constructor invokes normalize_and_validate_gptq_desc_act before storing dynamic config and selecting later layer methods; source read, not execution."},
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/quantization/utils/gptq_utils.py#L23-L50", "note": "Helper validates base and positive dynamic grouped activation-order settings; negative exclusion rules and channelwise group_size=-1 are distinct cases."}
+  ]
+}

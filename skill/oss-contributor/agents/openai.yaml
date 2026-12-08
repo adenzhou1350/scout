@@ -1,0 +1,4 @@
+interface:
+  display_name: "Open Source Contributor"
+  short_description: "Investigate, verify, and deliver useful upstream fixes"
+  default_prompt: "Use $oss-contributor to investigate this issue, validate a focused fix, and prepare a reviewable contribution."

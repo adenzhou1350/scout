@@ -1,0 +1,66 @@
+{
+  "objective": "Investigate potential correctness issues in the selected source paths. Check existing fixes and return evidence-backed leads for a coding agent.",
+  "queue_target": 128,
+  "context_workers": 1,
+  "refill_batch": 16,
+  "source_windows": 12,
+  "repos": [
+    {
+      "repo": "vllm-project/vllm",
+      "ref": "main",
+      "source_prefixes": [
+        "vllm/model_executor/layers/quantization/",
+        "vllm/model_executor/layers/fused_moe/"
+      ],
+      "source_change_windows": true,
+      "source_small_file_pairs": true,
+      "followup_source_scope": true,
+      "followup_import_context": true,
+      "followup_discussion_context": true,
+      "followup_issue_body_context": true,
+      "followup_pr_review_context": true,
+      "issue_intake": true,
+      "issue_required_labels": [
+        "bug"
+      ],
+      "issue_topic": {
+        "labels": [
+          "quantization"
+        ],
+        "title_terms": [
+          "quantization",
+          "quantized",
+          "moe",
+          "fused_moe",
+          "fp4",
+          "fp8",
+          "mxfp4",
+          "mxfp8",
+          "nvfp4",
+          "int4",
+          "int8",
+          "awq",
+          "gptq",
+          "gguf",
+          "quark",
+          "humming",
+          "modelopt",
+          "compressed-tensors",
+          "marlin",
+          "b12x"
+        ]
+      },
+      "peer_pr_intake": true,
+      "import_contract_intake": {
+        "test_prefixes": [
+          "tests/quantization/",
+          "tests/kernels/moe/"
+        ],
+        "package_roots": {
+          "vllm": "vllm"
+        }
+      },
+      "question": "Trace supported quantization and fused-MoE callers, configuration, tests, and producer/consumer contracts. Check existing fixes. Identify a concrete mismatch and the evidence needed to reproduce it, or explain why the available evidence is insufficient."
+    }
+  ]
+}

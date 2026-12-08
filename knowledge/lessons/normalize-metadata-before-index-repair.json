@@ -1,0 +1,18 @@
+{
+  "id": "normalize-metadata-before-index-repair",
+  "title": "Read producer reclassification before repairing mixed-batch indices",
+  "applies_when": "A metadata consumer appears to omit a decode/prefill offset in a speculative batch, or a raw request category is assumed to survive into normalized builder output.",
+  "lesson": "Follow the actual metadata producer before constructing a mixed-category counterexample. At vLLM974927f8, GDNAttentionMetadataBuilder.build reclassifies ordinary one-token decodes as prefills whenever spec decodes exist, adds their token/count totals and sets num_decodes and num_decode_tokens to zero. Therefore update_block_table's non-null-mask prefill branch must retain those rows: an unconditional num_decodes slice is not a demonstrated missing repair. The no-mask branch has a different normalized category contract. Acquire the complete build definition and its original classification fixtures before spending a GPU run on an excerpt-only mismatch.",
+  "avoid_when": "This is source-only counterevidence to one alleged decode-row contamination at the pinned revision. It does not execute the original tests, full builder, Torch, CUDA, model or serving path, prove all padding/align/checkpoint/indexing cases, or exclude defects after a new producer/mutation. Reopen with changed source or a supported caller actually providing non-null masks and a positive normalized num_decodes. The owner-exposed follow-up is not a prospective policy comparison, saved-token measurement or new PR.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/974927f80416f333a69b6c25bfcafe0f48013a49/vllm/v1/attention/backends/gdn_attn.py",
+      "note": "Raw Git blob effd2a3838b3006824eaacdc379a4baffbdc6b70, SHA256 ea723bc5bd8258caf736295162183f2bc5ff46b5a87b1cd5abb92a1126864fd0. Complete build normalizes categories before prefill indices; update_block_table reuses them. Source inspected, not executed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/974927f80416f333a69b6c25bfcafe0f48013a49/tests/v1/attention/test_gdn_metadata_builder.py",
+      "note": "Original fixture table explicitly includes mixed ordinary/spec decode, all-three-category batches and multiple decodes reclassified, expecting num_decodes=0. Its update_block_table_matches_build checks the regathered fields. Test declarations inspected only; no test pass is claimed."
+    }
+  ],
+  "status": "counterexample"
+}

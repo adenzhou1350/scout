@@ -1,0 +1,26 @@
+{
+  "id": "rare-gpu-path-common-cost",
+  "title": "A rarely taken GPU correctness branch can still cost the common path",
+  "applies_when": "An elementwise conversion or fused GPU kernel gains a branch for rare boundary values, while ordinary values dominate the workload.",
+  "lesson": "Boundary correctness and common-path cost need separate evidence. A rarely taken branch is not automatically free for the other elements. After preserving exact boundary semantics, inspect whether both ranges can share a guarded scaled representation and common arithmetic, then measure representative kernels. In the FlashInfer FP16 stochastic-rounding review, a shared add-and-truncate form was proposed instead of a separate subnormal early return. Classify original nonfinite input bits before random perturbation and guard variable shifts; equivalence for finite examples alone misses Inf/NaN and overflow behavior.",
+  "avoid_when": "This is not a universal branchless-code rule: extra arithmetic, register pressure, compiler lowering or workload distribution can favor branching. The cited H100/RTX5090 performance observations are maintainer-reported for particular SSU workloads, not our independent performance reproduction or a portable speedup. A later independent SM120 peer reports passing tests and mixed shared-card timings; that is attributed corroboration, not our rerun or a general speedup. Subsequent authorized H100 CI on head 9ec6b7da reports 174 passed/118 skipped across four target files; skipped cases are not executed coverage. Neither that CI nor the passing AOT import matrix proves B300/SM10x hardware parity, performance recovery or model accuracy. A prior same-head unauthorized workflow failure remains historical evidence, not a new test assertion failure after the authorized success.",
+  "evidence": [
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/pull/6114#discussion_r4300103184",
+      "note": "Public maintainer review reports a normal-path SSU regression despite rare subnormal inputs, supplies a common-expression alternative and points out original-input Inf/NaN classification. This is a scoped counterexample to rare-path-is-free, not an independently measured performance result."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/commit/e34d2f670a5b08c667a99d91fba8c3191cff761f",
+      "note": "The follow-up implements the shared expression and special-value/finite-overflow tests. Source and correctness tests do not establish recovered performance or maintainer CI success."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/pull/6114#issuecomment-6327257573",
+      "note": "Independent contributor waynehacking8 reports head9ec6b7da on RTX PRO6000 Max-Q SM120:19 new tests pass,16 subnormal-free cases bit-identical to base. Three alternating-arm timing rounds share the GPU with another job, show both gains and a batch8 regression, and expose RTN control noise. This is peer-reported evidence with raw scripts, not our independent performance rerun or a reason to claim portable acceleration."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/actions/runs/39703701516/job/119578783734",
+      "note": "Authorized Targeted Unittest (H100) on exact head9ec6b7daa0a2d639f3a566bbd4dbd2bb8b478390 executed the four requested mamba files. Actual log: 292 finalized,174 passed,118 skipped,0 failed/unknown/pending, suite_complete=true. The run also has six successful x64/arm64 CUDA12.9/13.0/13.4 AOT import jobs. This is official scoped correctness/build evidence, not our local GPU run or a hardware-parity/performance claim."
+    }
+  ],
+  "status": "counterexample"
+}

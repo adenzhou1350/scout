@@ -1,0 +1,38 @@
+{
+  "id": "checkpoint-presence-is-format-specific",
+  "title": "Distinguish an unknown checkpoint head from a known missing head",
+  "applies_when": "A weight-tying decision uses checkpoint metadata, especially PyTorch bin versus safetensors, or a component fixture constructs ModelConfig without reaching the normalization stage.",
+  "lesson": "At the pinned vLLM source, checkpoint_has_lm_head returns None when safetensors metadata is unavailable; that is not proof of absence. The real caller is VllmConfig, not ModelConfig construction itself. An independent offline vLLM0.32/Torch2.13 native constructed-ModelConfig plus unchanged-method check has one failing bin-with-distinct-head case and three healthy controls: safetensors with a distinct head unties, and both missing-head formats stay tied. Two function bodies match inspected current main, but that does not qualify its entire runtime. Preserve an absent-head negative control before changing the unknown path. A later independent complete14-tensor one-layer Qwen3 check on unmodified installed0f6b/Torch2.14 reaches LLM.generate: safetensors and the same bin with tie_word_embeddings=False yield [0,0,0,0], while ordinary bin yields [63,63,63,63] and aliases head storage to embeddings. Both formats reload correctly through Transformers. This extends the config witness to a real eager public model entry; it is still not a repair or a current-main build. The original report now has author-owned PR64730. Exact head4eeca134 and parentfac2ce2 were independently compared using the author's unchanged new pytest function on complete tracked Python trees: parent fails the first sharded-index check (None is True); peer passes one test containing all five metadata scenarios. Both verified6380 protected source/build files unchanged, using actual Python3.12.3/Torch2.14+cpu and explicit older e68efc685 native artifacts. Follow this existing repair rather than opening a duplicate.",
+  "avoid_when": "Do not claim lost output weights or model accuracy from this config-only check; the issue reporter supplied separate model-output evidence, which is not ours. Do not interpret a constructor-only zero exit as exercising normalization, blindly untie every unknown checkpoint, treat an isolated extracted-function/AST execution as a complete package import or fake a complete model runtime. Other formats, sharding, quantization and missing-head loading need their own supported contracts. This selected case provides no measured Scout/paper efficacy or universal checkpoint policy. The later full synthetic check supersedes the earlier model-evidence gap for installed0f6b only. Do not label the three diagnostic passes as a repaired model; they intentionally confirm the old bin behavior. Missing-head full loading, graphs, quantization and trained-model accuracy remain separate. Fresh private caches incurred repeated JIT/backend setup; command wall is not active GPU time. The new peer check covers sharded-index metadata and local single-file bin presence/absence, not remote uncached downloads, shard loading, exact-head native rebuilding or model generation with the repair. Parent failed before later scenarios; do not claim all five failed on the parent.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/96c80f8af766a1d206d92d2fb01bb92234b9b443/vllm/transformers_utils/config.py",
+      "note": "Complete unchanged helper uses safetensors metadata and returns None for unknown contents; independent native method fixture is retained in docs/reproductions/bin-lmhead-config."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/96c80f8af766a1d206d92d2fb01bb92234b9b443/vllm/config/vllm.py",
+      "note": "Real VllmConfig calls the ModelConfig checkpoint normalization method, excluding dummy and sharded-state load formats. Source-only caller proof, not execution of this constructor or engine."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/64704",
+      "note": "Original report by Ningke-Li includes actual Qwen3 output evidence. Our contribution here is independent config/format controls, not ownership of that report or its model tests."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/64704#issuecomment-6519604195",
+      "note": "Our independently executed three-arm native LLM.generate follow-up, distinct from the reporter original logits/output evidence. Complete synthetic Qwen3; installed0f6b wheel/Torch2.14/Transformers5.20.2 on B300; no fix or latest-main qualification. Raw captures retained privately; portable scripts/results in the reproduction case."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64730",
+      "note": "Existing repair by devtyagi3909; no competing PR."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/4eeca134a28665fabd72fdc30ec9b8532c50b8e1/vllm/transformers_utils/config.py",
+      "note": "Exact peer metadata implementation validated through the real original project test with declared reused CPU artifacts."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64730#issuecomment-6544487425",
+      "note": "Independently verified parent/peer metadata-only result; limitations explicitly published."
+    }
+  ],
+  "status": "validated"
+}

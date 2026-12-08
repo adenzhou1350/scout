@@ -1,0 +1,22 @@
+{
+  "id": "cache-path-correlation-before-penalty-state-repair",
+  "title": "Control local cache and numerical paths before blaming remote penalty state",
+  "applies_when": "vLLM greedy token differences correlate with P/D handoff, prefix caching, repetition penalties or preceding requests. Treat this as a scoped diagnostic prior, not a general cause classifier.",
+  "lesson": "Temperature0 and a repetition-penalty correlation do not establish missing prompt tokens or a broken penalty kernel. On pinned vLLM0.32/Torch2.13/NIXL1.5, exact Qwen2.5-0.5B weights and B300 eager TRITON/LBHNC, a twelve-case P/D observation matched6/6 at RP1 and3/6 at RP1.1. Before editing the sampler, selected mismatch cases1/9/11 plus a healthy control were replayed in one same-role engine with no handoff: each cold output exactly matched the prior split output, and each warmed output exactly matched the prior ordinary output. All three RP1.1 cases differed cold/warm at the same token positions6/2/0; warm repeats were stable, cache hits0/224/224 and actual transfers0. Switching only VLLM_BATCH_INVARIANT0->1 removed differences in all four local cases; the unchanged original twelve-case P/D arm then matched12/12 with real transfers still observed. Compare declared cache/shape paths and documented numerical-mode controls before proposing a remote-state repair. Retain raw outputs and a true no-transfer control. Full limits/costs are in docs/reproductions/nixl15-ucx-admission/cache-batch-controls-result-v1.json.",
+  "avoid_when": "The local cases were selected after observing P/D mismatches: they are causal debugging, not random/prospective efficacy evidence. Batch-invariant mode deliberately changes numerical kernels; this does not prove a particular rounding error, correct trained-model accuracy, performance benefit, universal mitigation or the absence of a separate sampler bug. Original HTTP/RTX5090 and MRV1 variants remain unqualified. Do not change global defaults or suppress new state/logit evidence. This is not a new source fix or a measured improvement to Scout PR conversion/cost.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63693#issuecomment-6413310326",
+      "note": "AI-assisted, scoped native controls: selected one-engine cold/warm/no-transfer contrast plus full fixed twelve-case opt-in P/D arm. Same actor/test bytes and checkpoints within each pair; no official CI or maintainer acceptance claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/docs/features/batch_invariance.md",
+      "note": "Exact tested release documents beta opt-in VLLM_BATCH_INVARIANT and supported platforms. Source supports a diagnostic option, not a universal default or performance promise."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/v1/worker/gpu/sample/penalties.py",
+      "note": "Actual installed/public PenaltiesState source bytes match SHA256 a5e99c71e6ac50ef025b8a7b0b903a1d2679738d8319af9c98bb200389388b29. A module anchor for retrieval; the observed token pattern alone is not proof of an error in this code."
+    }
+  ],
+  "status": "hypothesis"
+}

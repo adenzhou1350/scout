@@ -1,0 +1,26 @@
+{
+  "id": "grammar-rejection-state-atomicity",
+  "title": "Test the next valid operation after a rejected grammar token batch",
+  "applies_when": "A grammar backend advertises rejection without advancing its state, especially when speculative decoding presents a valid token prefix followed by a grammar-invalid token in one accept_tokens call.",
+  "lesson": "Check the return value and the subsequent public operation. For regex 1a with the real GPT-2 tokenizer, reject [token(1), token(z)], then accept [token(1)] on that same grammar. The second call distinguishes a complete rollback from a false return after partially consuming the prefix. Execute real dependency backends independently: a passing reference or one backend does not establish the others' mutation semantics. In vLLM PR61557, the exact parent fails this author-provided test only for XGrammar; the proposed head passes XGrammar, llguidance and outlines. Retain backend/version identities, original tests and expected failures. Run the full adjacent manager module separately rather than treating a single parser-state witness as speculative-serving qualification.",
+  "avoid_when": "A generic boolean API need not promise transactional rejection; establish the actual caller and documented state contract first. Ignore-after-termination, EOS placement and reasoning-boundary semantics need their own supported checks. The native CPU proof uses raw Git snapshots with existing Torch2.14 CPU dependencies, not a complete package build or GPU model. The author's new backend test was the only baseline overlay; production bytes were unchanged. lm-format-enforcer remains an original xfail, and one manager xfail and deprecation/source-version warnings remain. These results do not prove sampling-distribution equivalence, asynchronous grammar synchronization, performance, complete CI, merge readiness or a cheaper/better discovery policy. PR61557 belongs to its author; contribute evidence, not a competing patch.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/3b0d447c93b55e7bae353dff8b88916a4baf7cbe/vllm/v1/structured_output/backend_types.py",
+      "note": "The proposal explicitly states that a false accept_tokens result must leave grammar state unchanged. This is a proposed framework-local contract, not a universal meaning of false."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/3b0d447c93b55e7bae353dff8b88916a4baf7cbe/tests/v1/structured_output/test_grammar_backends.py",
+      "note": "Author's real tokenizer/backend regression checks a failed two-token acceptance followed by a valid one-token acceptance. Independent parent run: XGrammar failed, guidance/outlines passed, lm-format-enforcer xfailed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/3b0d447c93b55e7bae353dff8b88916a4baf7cbe/vllm/v1/structured_output/backend_xgrammar.py",
+      "note": "Proposed rejection path rolls back accepted prefix tokens and the wrapper's processed-token accounting before returning false. Real XGrammar0.2.8 native CPU test discriminates parent and proposed source."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/61557#issuecomment-6323963549",
+      "note": "Independently executed CPU controls at 3b0d447c against parent4bd75e95: backend module 1 failure/2 passes/1 xfail becomes3 passes/1 xfail; proposed complete manager module66 passes/1 xfail. Public commands, versions and unverified model/performance scope disclosed."
+    }
+  ],
+  "status": "validated"
+}

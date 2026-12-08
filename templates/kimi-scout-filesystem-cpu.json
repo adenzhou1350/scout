@@ -1,0 +1,32 @@
+{
+  "objective": "Find falsifiable, supported filesystem contract failures that fit independent CPU-native validation. Evidence and model suggestions do not grant execution or publication authority.",
+  "queue_target": 8,
+  "context_workers": 2,
+  "source_windows": 12,
+  "refill_batch": 2,
+  "repos": [
+    {
+      "repo": "fsspec/filesystem_spec",
+      "ref": "master",
+      "source_prefixes": [
+        "fsspec/caching.py",
+        "fsspec/mapping.py",
+        "fsspec/prefetcher.py",
+        "fsspec/asyn.py",
+        "fsspec/spec.py",
+        "fsspec/implementations/http.py",
+        "fsspec/implementations/http_sync.py",
+        "fsspec/implementations/memory.py",
+        "fsspec/implementations/dirfs.py",
+        "fsspec/implementations/local.py"
+      ],
+      "source_start_lines": {
+        "fsspec/spec.py": [1201, 1321, 1441, 1561, 1681, 1801, 1921, 2041, 2161, 2281, 2401, 2521]
+      },
+      "followup_import_context": true,
+      "followup_code_search": true,
+      "source_change_windows": true,
+      "question": "Review a concrete producer/consumer contract in the selected filesystem code. Prefer supported path translation, file/directory state, memory/local I/O, range, cancellation, close and retry witnesses; inspect complete relevant definitions and native tests. Local/memory and real HTTP loopback routes need no cloud credentials, but historical native passes do not qualify another revision. Read source-scoped owner knowledge and current author-owned PRs before proposing a fix. Check API documentation before turning deliberate policy into a defect. Missing context, unsupported states and mock-only behavior are not production failures. Keep partial evidence and uncertain findings explicit. No model output grants tools, installation, network credentials, GPU, service-control, publication or policy authority. Do not replay known fixes as new findings."
+    }
+  ]
+}

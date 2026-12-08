@@ -1,0 +1,26 @@
+{
+  "id": "protocol-options-before-chain-expansion",
+  "title": "Merge protocol-scoped options before expanding chained filesystem arguments",
+  "applies_when": "Reviewing Universal Pathlib FSSpecChainParser.unchain or an adapter that expands protocol-nested storage options into multiple filesystem layers.",
+  "lesson": "Trace option ownership and precedence at each chain boundary. In Universal Pathlib main8275740, outermost nested options were not merged before downstream parsing, leaving simplecache options as inert dictionary entries. Laurent2916's PR567 head2c9f6d1 merges the outer protocol dictionary first and lets flat options win. Independent same-test Windows/Linux comparisons distinguish main from this author repair, including two cache layers, single-protocol dictionaries, caller dictionary preservation and actual cached ZIP contents. Compare against the real fsspec url_to_fs at a named version and verify file/cache effects, not only dictionary shape. The seven additional checks give main3 pass/4 fail versus peer7 pass on both observed platforms.",
+  "avoid_when": "Existing author-owned work: do not open a competing PR or count the author's repair as our discovery/conversion. Results use fsspec2026.7.0, pathlib-abc0.5.2 and pytest8.4.2 on Windows3.14.3/Linux3.12.10, not all backends, dependency minima, cloud services, full Nox/CI or performance. Single-protocol behavior changes still need maintainer compatibility review. Our first extra probes used a nonexistent fs.same_names attribute; those observer failures were retained, then corrected to real storage_options. Do not mislabel harness errors as target failures. Advice and a green reader projection do not prove model consumption or saved tokens.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/universal_pathlib/blob/827574045b1fecad52f7af3cfeeab3ecd9a0d0e8/upath/_chain.py",
+      "note": "Exact independently tested main control, with unchanged author-head chain tests overlaid only for comparison; no production patch applied."
+    },
+    {
+      "url": "https://github.com/fsspec/universal_pathlib/blob/2c9f6d1e9dbfe06fa6529dda46a5c082c1cb48ec/upath/_chain.py#L178-L191",
+      "note": "The existing author's merge helper copies options and gives flat values precedence before chain expansion."
+    },
+    {
+      "url": "https://github.com/fsspec/universal_pathlib/pull/567#issuecomment-6542613091",
+      "note": "Independent six-module plus seven-control comparison: Windows main1016P/11F to peer1027P; Linux1022P/11F to1033P. Original platform/optional skips and xfail remain explicit."
+    },
+    {
+      "url": "https://gist.github.com/adenzhou1350/bb7ba9662251ee1c5739f638b29e3901",
+      "note": "Public extra tests, exact source/environment reproduction and limitations, including the retained observer repair. No mocked filesystem or network service."
+    }
+  ],
+  "status": "validated"
+}

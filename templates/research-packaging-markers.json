@@ -1,0 +1,28 @@
+{
+  "objective": "Source-grounded Packaging marker and requirement contract research, with independent native reproduction before contribution.",
+  "queue_target": 8,
+  "context_workers": 1,
+  "refill_batch": 2,
+  "source_windows": 5,
+  "repos": [
+    {
+      "repo": "pypa/packaging",
+      "ref": "main",
+      "source_prefixes": [
+        "src/packaging/markers.py",
+        "src/packaging/requirements.py"
+      ],
+      "source_start_lines": {
+        "src/packaging/markers.py": [1, 121, 241, 361, 481],
+        "src/packaging/requirements.py": [1, 121, 241]
+      },
+      "source_change_windows": true,
+      "issue_intake": false,
+      "followup_import_context": true,
+      "followup_code_search": true,
+      "followup_feature_test_context": true,
+      "followup_pr_review_context": true,
+      "question": "Investigate supported public Marker/Requirement parsing, composition, evaluation and serialization contracts. Follow actual constructors, consumers, dependency specifications and original tests before proposing a defect. Respect documented process-constant caches and private-state preconditions; private mutation, fabricated objects or mocked expectations alone are not a supported regression. Request missing declarations and callers. Related author-owned work merits independent validation rather than a competing PR. Report unvalidated hypotheses and discriminating native test plans only; do not invent execution, novelty, performance or Ready status. The owner can run reviewed complete-source tests on a supported native Python; models have no execution, install, network, publication or policy authority. Preserve uncertainty and negative results."
+    }
+  ]
+}

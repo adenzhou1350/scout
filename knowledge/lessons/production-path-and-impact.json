@@ -1,0 +1,46 @@
+{
+  "id": "production-path-and-impact",
+  "title": "Trace the production path before crediting a local fix or speedup",
+  "applies_when": "A helper, intermediate CSV or kernel microbenchmark changes, but the observable consumer result, backend dispatch or share of the target workload is uncertain.",
+  "lesson": "Trace representative requests to the implementation and consumer that actually run. A baseline-failing helper test need not demonstrate a user-visible failure: downstream normalization can already restore the required result. For config deduplication, compare selected configs and errors after the real loader, not only intermediate CSV row counts. Before crediting a parser microbenchmark, exercise request-local initialization and caller gates: prefilled reasoning, already-ended state or an explicit constrain-from-start policy can bypass the optimized helper. Distinguish frontend extraction from the separate engine-local parser; sharing a class does not share flags or call order. Count actual helper calls separately from timing; a passed observation of zero calls is a no-benefit path, not accelerated execution. Check whether an existing correctness repair changes the algorithm or removes the measured work; remeasure against it instead of carrying forward obsolete ratios. Compare baseline, optimization, existing repair and composition when both can apply. Report residual absolute time as well as the composition ratio: a 24% component gain can save only milliseconds across thousands of decode steps, not 24% of serving time. Estimate how much elapsed time a component can remove before expanding optimization work. An Amdahl estimate needs a measured non-overlapping time share and unchanged residual work; inclusive profiler totals are not automatically that share. Confirm the eventual result in the target workload. Fused-MoE topk_softmax illustrates the distinction: full-warp register-resident selections and redux.sync may improve a kernel without a measurable serving gain. Scope a valid component contribution accordingly.",
+  "avoid_when": "An intermediate artifact or public helper can have its own documented contract; cleanup can be valuable when honestly scoped or backed by measured file/parse cost. One unaffected loader does not prove all consumers safe. Do not treat a configuration flag as execution evidence, invent a missing time share, or apply a universal minimum gain. A component harness that skips manager construction, grammar/backend setup or model generation is not full serving qualification. Supporting an existing repair with a current-main reproduction does not validate its entire implementation or justify a competing PR. Amdahl's simple serial model needs adjustment when overlap, concurrency or bottlenecks change. Native timing gains do not override maintainer compatibility/maintenance boundaries: cachetools rejected a peer's hit-path micro-optimization that explicitly accessed private base members. This is one rejected implementation, not a ban on performance work; do not reopen it merely with more benchmark repetitions.",
+  "evidence": [
+    {
+      "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/#application-profiling",
+      "note": "Official guidance supports realistic workload profiling and scope-limited speedup bounds. It does not establish reachability or a measured gain for any particular candidate."
+    },
+    {
+      "url": "https://github.com/ROCm/aiter/pull/6303",
+      "note": "Closed after maintainer feedback: the missing-untuned branch's exact-row deduplication changes temporary CSV row counts, but the cited MXFP8 route already deduplicates in get_CKGEMM_config. Four host-only production-method comparisons preserve selected configs/errors. AST extraction isolates the lock and hardware queries; this is not full AITER/ROCm qualification or an all-consumer safety claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/56498",
+      "note": "Scope-corrected atomic MiniMax marker proposal retains historical official-tokenizer predicate-only ratios. Current473cc8ec raw-source two-arm CPU observations through real Request and manager bounds give384helper calls over128body tokens in the default mode, zero in thinking-enabled/already-ended/constrain-in-reasoning modes; four observations pass per arm. Manager __new__ and a contract tokenizer limit this to component reachability, not current timing, full serving or general speedup. Owner closed this standalone proposal on2026-10-30 because representative serving materiality remains unproven; the generic helper still exists in main36ed4327. Closure is not a correctness failure, upstream-equivalent fix or benchmark-driven proof of no benefit. Reopening needs workload-backed evidence, not the same old predicate ratios."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/51230#issuecomment-6280459878",
+      "note": "Independent current-main observation supports the existing author's thinking-enabled gate issue: bounds remain unconstrained after the closing marker, with or without the atomic lookup patch. This is not qualification of the peer's incremental/speculative cache logic, live grammar/model evidence or a new discovery. The existing repair may remove the historical full-history scan, requiring new performance comparisons."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/47c091b1006b2c5a13b7475fe919199646623fd7/vllm/reasoning/minimax_m3_reasoning_parser.py",
+      "note": "Known-case four-arm CPU manager-method comparison: at8192 body tokens, medians over four within-process order-balanced blocks are2791.209ms baseline,102.314ms atomic lookup,21.658ms peer incremental scan,17.362ms composition. Peer-over-composition is1.247x but saves4.296ms over the trajectory. All default-mode bounds agree;16 short controls retain the known thinking-enabled difference. Uses current-matching parser/base/manager/test files, real Request, manager __new__, upstream contract tokenizer and older CPU binaries. The peer is an explicit import-only current-main port, not raw exact-head execution. Initial unported import failure retained. No full grammar/server/model, population confidence interval, complete peer correctness, policy benefit or quota-driven PR closure follows. See docs/references/minimax_m3_manager_composition_case.md."
+    },
+    {
+      "url": "https://github.com/tkem/cachetools/pull/439#issuecomment-6349117597",
+      "note": "Closed unmerged on2026-10-22: the maintainer rejects the maintenance tradeoff and explicit private-base-member access. Earlier independent scoped native tests/timings do not establish upstream acceptance. Peer-owned PR, not our rejection, all-workload performance or a blanket micro-optimization policy."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/56498#issuecomment-6512663660",
+      "note": "Exact owner closure explains the unproven serving-benefit decision. Branch and native observations were retained; no patch was merged, deleted or relabeled as a failed parser test."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/62912",
+      "note": "Merged author-reported A100/B300 comparison: B300 full-warp kernels are 1.7-2.7x faster, but Qwen3.8-Flash-Next-FP8 DP4+EP/MTP3 serving throughput differs by at most about 1%, within main-vs-main spread. This is not our reproduction, isolated redux attribution or a universal cutoff."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6cd35edf3a31f5e24b25795e74991ae9d27ee635/csrc/moe/topk_softmax_kernels.cu",
+      "note": "Inspected merged diff gates the new selection to SM80+ CUDA, full-warp rows, no correction bias and k<=32; other routes retain the existing loop. Source scope, not independent numerical or timing qualification."
+    }
+  ],
+  "status": "validated"
+}

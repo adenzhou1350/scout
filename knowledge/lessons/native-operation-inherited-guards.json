@@ -1,0 +1,54 @@
+{
+  "id": "native-operation-inherited-guards",
+  "title": "Check inherited native-operation guards before adding wrapper validation",
+  "applies_when": "A partial wrapper, long definition or dispatch macro lacks a visible validation and a candidate alleges silent invalid-input behavior; especially tensor views or Python/C++ native boundaries.",
+  "lesson": "Follow the exact caller and native binding before buying an expensive reproduction or adding duplicate validation. In vLLM QuickReduce, the macro has no fallback but its allreduce caller rejects unsupported world sizes before dispatch. TransformerEngine ep_bootstrap computes local experts by floor division only after the native initializer validates divisibility. Preserve the whole call chain and guard ordering, not only a matching check string. A long function's docstring can precede a guard outside the supplied window: MegaMoE explicitly rejects unpaired shared_x_sf/shared_block_m before its Triton launch. Read the missing body and inspect the actual delivered packet after prompt-budget trimming; retrieving a tail does not guarantee the model receives it. For Torch as_strided, the concrete TensorImpl path calls setStrided and checks size/stride/storage_offset against storage capacity. Contrast exact-fit and undersized inputs through the actual pinned wrapper using real Torch; a permissive stand-in removes the inherited guard. A custom kernel can still escape a logical tensor while staying inside its backing allocation. To test this safely, cover every padded lane with accessible task-owned guard cells, keep logical inputs finite, and vary only the outside tail between finite and NaN controls. vLLM recurrent KDA K=100 exposed float32/BF16 output contamination; the key mask repaired it, while finite-tail and K=128 controls passed. Compare the real reviewed kernel/wrapper with an independent oracle, not a copied arithmetic model. Static caller evidence can refute a particular silent-failure premise without qualifying GPU behavior or proving every entrypoint safe. Requests-backed uploads can inherit URL quoting from the real client; observe the server's target and body before treating a missing encode_url call as a bug.",
+  "avoid_when": "A guard after the side effect, a bypassing entrypoint, mismatched group identities, compile-time-disabled validation or a native error swallowed by the caller requires separate investigation. A clearer public error contract may still justify wrapper validation. Storage capacity is not the wrapper's logical subregion or ownership boundary: larger backing storage can admit an escaping view. Overlap, wrong offsets, unchecked custom kernels and meta/symbolic paths need separate evidence. An accessible poisoned tail is not an out-of-allocation sanitizer reproducer; verify vector spans and offsets, and never poison legitimate input values. NaN propagation is kernel-specific, so a clean witness does not prove absence of reads. Do not generalize source-only counterexamples or derived kernel checks to full-package imports, other copies/backends, models, performance, all callers or measured Scout conversion benefit. Passing CPython URL controls do not qualify all URLs, encoded=True, signed URLs or browser/JS backends.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ee22f682ab0d2139ae69e3cdbb762a565a166813/vllm/model_executor/layers/fused_moe/prepare_megamoe.py#L472-L526",
+      "note": "The host function checks paired shared_x_sf/shared_block_m, UE8M0 mode, positive block size and scale-buffer shape/capacity before the kernel launch. A window ending480 misses these guards. Empty batches return earlier. This source refutes a missing-pair-check premise, not all dtype/device/kernel behavior or a measured Scout benefit."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/716c5225aefa7aae0628d88a6d58adddbca7c22c/vllm/third_party/flash_linear_attention/ops/fused_recurrent.py#L95-L143",
+      "note": "Kernel computes padded key lanes and mask_k, but the KDA gate load was unmasked. Independent safe derived kernel/wrapper screening on RTX5090: baseline two failed/two controls passed, masked version four passed against a recurrence oracle. Not full vLLM, all copied kernels or sanitizer qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/e4d2ce058a9a54c101380b62bb3bdc8c37bc4e52/tests/kernels/fla/test_fused_recurrent_kda_non_pow2.py#L81-L106",
+      "note": "Existing author's PR61814 uses NaNs after a logical gate view inside larger allocated g_storage. This supports a logical-boundary witness, not the test comment's allocation-level sanitizer claim. The author already owns the repair, including two additional GLM5Next copies; do not open a competing PR."
+    },
+    {
+      "url": "https://github.com/pytorch/pytorch/blob/v2.11.0/aten/src/ATen/native/Resize.h#L83-L124",
+      "note": "checkInBoundsForStorage computes required bytes including storage offset and rejects a request exceeding backing storage. This is a version-specific native mechanism, not an application-wide safety proof."
+    },
+    {
+      "url": "https://github.com/pytorch/pytorch/blob/v2.11.0/aten/src/ATen/native/TensorShape.cpp#L1415-L1422",
+      "note": "The concrete as_strided_tensorimpl path invokes setStrided; Resize.h lines 184-203 in turn invoke the storage-capacity check. Meta and unchecked helper paths must not inherit this conclusion blindly."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/67eab57057062e05eabd4227a943b1aa777e563f/python/sglang/srt/mem_cache/layout/token_major.py#L214-L270",
+      "note": "Mamba conv and temporal views are created through real torch.as_strided. Absence of a wrapper assertion alone does not bypass the native check; logical subregions and valid caller invariants remain separate questions."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/a9fe30e9f6f73a982eab0730476df165484ad4d4/csrc/rocm/quickreduce/quick_reduce.h#L207-L241",
+      "note": "The allreduce member rejects world sizes outside 2/4/8 before its TWOSHOT_DISPATCH uses. An initial lines 1-120 excerpt omitted this guard; macro absence alone did not establish silent no-op. Exact-source review, not HIP execution."
+    },
+    {
+      "url": "https://github.com/NVIDIA/TransformerEngine/blob/9d9bd9e5c4764633c252fdad905d8f60b6d95098/transformer_engine/common/ep/ep_backend.cpp#L165-L242",
+      "note": "validate_config rejects num_experts % ep_size != 0; initialize calls it before inst.init. The inspected ep_bootstrap -> PyTorch extension ep_initialize -> nvte_ep_initialize -> EPBackend::initialize chain precedes Python's local-expert floor division. This refutes that chain's silent-truncation premise, not runtime/CUDA/NCCL correctness."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/bde4d001130e5112d984ba99f0546e22c09e1a89/vllm/models/deepseek_v41/nvidia/ops/o_proj.py",
+      "note": "dsv41_o_proj dispatches the fused WO-A kernel only for 1 <= token count <= its limit; zero takes the fallback. This exact caller guard also exists at the original lead's 81f7c695 pin. An internal dispatch(0) division alone therefore does not prove a reachable production failure. Source-only scope, not model/GPU qualification or every caller."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/bde4d001130e5112d984ba99f0546e22c09e1a89/vllm/models/deepseek_v41/nvidia/ops/fused_wo_a.py",
+      "note": "The same kernel's register_warmup uses WarmupIntRange(1, max_tokens + 1). Keep this positive-token warmup contract with its public caller guard before reproducing a hypothetical zero-token path. Reopen with a distinct supported bypass rather than treating the whole implementation as safe."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/kernel_opt_agent/blob/284cebcdc708683dd49a2fa3392b26e7b8e687fc/examples/native-controls/http_upload_url_checks.py",
+      "note": "Unchanged fsspec9704dd2: Windows3.14/Linux3.12 each pass24 real Requests/aiohttp POST/PUT path/body controls. This rejects one missing-encode_url hypothesis for six URL vectors, not all transports; no upstream repair or Scout-efficacy claim."
+    }
+  ],
+  "status": "counterexample"
+}

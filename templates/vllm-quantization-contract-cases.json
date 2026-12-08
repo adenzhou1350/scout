@@ -1,0 +1,1070 @@
+[
+  {
+    "id": "online-mxfp4-linear-tp-scale",
+    "question": "Check online MXFP4 linear TP sharding, quantized weights/scales and the unsharded reference. Establish the actual configuration route; reject unsupported shape assumptions.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/online/base.py",
+        "definition": "OnlineQuantizationConfig.get_quant_method",
+        "max_lines": 26
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/online/mxfp4.py",
+        "definition": "Mxfp4OnlineLinearMethod.process_weights_after_loading",
+        "max_lines": 20
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/online/mxfp4.py",
+        "definition": "Mxfp4OnlineLinearMethod.apply",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_online_mxfp4.py",
+        "definition": "test_online_mxfp4_tp_weight_quant_matches_unsharded",
+        "max_lines": 89
+      }
+    ]
+  },
+  {
+    "id": "online-mxfp8-moe-tp-ep-layout",
+    "question": "Trace online MXFP8 MoE TP versus EP scale/layout contracts. Do not repeat the stopped dense-M3 rounding comparison or infer a bug from a different precision oracle.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/online/base.py",
+        "definition": "OnlineQuantizationConfig.get_quant_method",
+        "max_lines": 26
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/online/mxfp8.py",
+        "definition": "Mxfp8OnlineMoEMethod.process_weights_after_loading",
+        "max_lines": 29
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/online/mxfp8.py",
+        "definition": "Mxfp8OnlineMoEMethod.get_fused_moe_quant_config",
+        "max_lines": 28
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_online.py",
+        "definition": "test_online_moe_tp_weight_quant_matches_ep",
+        "max_lines": 39
+      }
+    ]
+  },
+  {
+    "id": "online-nvfp4-reprocess-kernel-lifetime",
+    "question": "Check whether online NVFP4 expert reprocessing refreshes weights/scales while reusing a compatible kernel. Focus on reload/lifetime, not duplicate input-router-weighting fixes.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/online/nvfp4.py",
+        "definition": "Nvfp4OnlineMoEMethod.process_weights_after_loading",
+        "max_lines": 20
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/online/nvfp4.py",
+        "definition": "Nvfp4OnlineMoEMethod._quantize_weights",
+        "max_lines": 28
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/online/nvfp4.py",
+        "definition": "Nvfp4OnlineMoEMethod._setup_kernel",
+        "max_lines": 60
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_online.py",
+        "definition": "test_online_nvfp4_reuses_kernel_when_weights_are_reprocessed",
+        "max_lines": 84
+      }
+    ]
+  },
+  {
+    "id": "modelopt-mixed-block-moe-dispatch",
+    "question": "Trace ModelOpt mixed-precision block-FP8 expert admission into block metadata and selected implementation. Existing dispatch tests are intended behavior, not a native pass; find a supported mismatch or abstain.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptMixedPrecisionConfig.get_quant_method",
+        "max_lines": 73
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/modelopt_block_quant.py",
+        "definition": "ModelOptBlockQuantMoEMethod.create_weights",
+        "max_lines": 46
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/modelopt_block_quant.py",
+        "definition": "ModelOptBlockQuantMoEMethod.process_weights_after_loading",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_mixed_precision_dispatches_block_fp8_moe",
+        "max_lines": 31
+      }
+    ]
+  },
+  {
+    "id": "modelopt-mxfp8-checkpoint-row-scales",
+    "question": "Trace checkpoint row scales and preprocessed layout through ModelOpt MXFP8 expert preparation and kernel quant config. Distinguish checkpoint preservation from activation-rounding/performance claims.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptMxFp8Config.get_quant_method",
+        "max_lines": 22
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptMxFp8FusedMoE.process_weights_after_loading",
+        "max_lines": 49
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptMxFp8FusedMoE.get_fused_moe_quant_config",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_mxfp8_preserves_per_row_checkpoint_scales",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_mxfp8_pre_processed_weights_follow_kernel",
+        "max_lines": 30
+      }
+    ]
+  },
+  {
+    "id": "modelopt-nvfp4-weight-only-expert-route",
+    "question": "Check ModelOpt NVFP4 checkpoint expert W4A16 versus W4A4 selection, prepared dimensions and kernel config. Preserve explicit activation overrides; do not duplicate router-weighting PRs.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptQuantConfigBase.get_quant_method",
+        "max_lines": 39
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptNvFp4FusedMoE.process_weights_after_loading",
+        "max_lines": 73
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptNvFp4FusedMoE.get_fused_moe_quant_config",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_nvfp4_moe_dispatches_to_marlin_when_w4a16",
+        "max_lines": 58
+      }
+    ]
+  },
+  {
+    "id": "modelopt-linear-transpose-metadata",
+    "question": "Trace actual ModelOpt linear construction and post-load transpose metadata into the selected linear kernel. Check whether reload/dimension bookkeeping matches its real scheme and existing regression.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "build_linear_method",
+        "max_lines": 20
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptLinearMethod.process_weights_after_loading",
+        "max_lines": 48
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptLinearMethod.apply",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_fp8_updates_weight_dims_after_transpose",
+        "max_lines": 37
+      }
+    ]
+  },
+  {
+    "id": "modelopt-packed-projection-name-resolution",
+    "question": "Check ModelOpt mixed-precision packed/fused projection lookup against excluded or unlisted siblings and mapper composition. Do not request a broad restoration or change intent based solely on old behavior.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptMixedPrecisionConfig.get_quant_method",
+        "max_lines": 73
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptMixedPrecisionConfig._resolve_quant_algo",
+        "max_lines": 79
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptMixedPrecisionConfig._quantized_layer_prefix_candidates",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_mixed_precision_does_not_quantize_unlisted_fused_sibling",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "ct-w4a8-fp8-expert-scale-layout",
+    "question": "Trace compressed-tensors W4A8 FP8 expert weight/scale postprocessing into its actual consumer and supported configuration. Verify that the test actually admits that MoE route before alleging an integration defect.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+        "definition": "CompressedTensorsConfig.get_quant_method",
+        "max_lines": 63
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w4a8_fp8.py",
+        "definition": "CompressedTensorsW4A8Fp8MoEMethod.process_weights_after_loading",
+        "max_lines": 48
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w4a8_fp8.py",
+        "definition": "CompressedTensorsW4A8Fp8MoEMethod.get_fused_moe_quant_config",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_compressed_tensors.py",
+        "definition": "test_compressed_tensors_w4a8_fp8",
+        "max_lines": 35
+      }
+    ]
+  },
+  {
+    "id": "ct-w8a8-int8-static-dynamic-scales",
+    "question": "Check compressed-tensors W8A8 INT8 scale shapes/dtypes and static versus dynamic activation configuration through actual selected expert preparation. Do not manufacture an invalid forced backend.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+        "definition": "CompressedTensorsConfig.get_quant_method",
+        "max_lines": 63
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w8a8_int8.py",
+        "definition": "CompressedTensorsW8A8Int8MoEMethod.process_weights_after_loading",
+        "max_lines": 69
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w8a8_int8.py",
+        "definition": "CompressedTensorsW8A8Int8MoEMethod.get_fused_moe_quant_config",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_compressed_tensors.py",
+        "definition": "test_compressed_tensors_w8a8_dynamic_per_token",
+        "max_lines": 39
+      }
+    ]
+  },
+  {
+    "id": "ct-wna16-asymmetric-expert-shard-layout",
+    "question": "Trace asymmetric expert zero points through WNA16 loaded layout and kernel config with TP sharding. Read backend-specific preparation before assuming a GPTQ/AWQ layout mismatch; no activation-order bypass claim without frontdoor validation.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_wna16.py",
+        "definition": "CompressedTensorsWNA16MoEMethod._setup_kernel",
+        "max_lines": 20
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_wna16.py",
+        "definition": "CompressedTensorsWNA16MoEMethod.process_weights_after_loading",
+        "max_lines": 105
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_wna16.py",
+        "definition": "CompressedTensorsWNA16MoEMethod.get_fused_moe_quant_config",
+        "max_lines": 29
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_moe_wna16.py",
+        "definition": "test_moe_wna16_w13_qzeros_shard_split_int8_asym_gptq",
+        "max_lines": 74
+      }
+    ]
+  },
+  {
+    "id": "ct-mxfp4-fp8-input-format-admission",
+    "question": "Check compressed-tensors MXFP4 expert input-format selection and prepared scales against the FP8-input compatibility regression. Distinguish admitted mixed precision from a deliberately unsupported route.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+        "definition": "CompressedTensorsConfig.get_quant_method",
+        "max_lines": 63
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w4a4_mxfp4.py",
+        "definition": "CompressedTensorsW4A4Mxfp4MoEMethod.process_weights_after_loading",
+        "max_lines": 70
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w4a4_mxfp4.py",
+        "definition": "CompressedTensorsW4A4Mxfp4MoEMethod.get_fused_moe_quant_config",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_compressed_tensors.py",
+        "definition": "test_mxfp4_moe_with_fp8_inputs_shares_native_mxfp4_method",
+        "max_lines": 34
+      }
+    ]
+  },
+  {
+    "id": "ct-nvfp4-gated-padding-scale-layout",
+    "question": "Trace compressed-tensors NVFP4 expert post-load dimensions/scales against gated intermediate padding. Distinguish separate gate/up projections and avoid duplicating already-owned input-router weighting changes.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+        "definition": "CompressedTensorsConfig.get_quant_method",
+        "max_lines": 63
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w4a4_nvfp4.py",
+        "definition": "CompressedTensorsW4A4Nvfp4MoEMethod.process_weights_after_loading",
+        "max_lines": 76
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w4a4_nvfp4.py",
+        "definition": "CompressedTensorsW4A4Nvfp4MoEMethod.get_fused_moe_quant_config",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_trtllm_nvfp4_hidden_dim_padding.py",
+        "definition": "test_align_trtllm_fp4_moe_intermediate_pads_gate_and_up_separately",
+        "max_lines": 50
+      }
+    ]
+  },
+  {
+    "id": "torchao-quantized-linear-weight-reload",
+    "question": "Trace TorchAO configuration and quantized linear parameter preparation through weight reload. Establish real supported Torch/TorchAO versions before native followup; no claim from an isolated mutated object.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/torchao.py",
+        "definition": "TorchAOConfig.get_quant_method",
+        "max_lines": 45
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/torchao.py",
+        "definition": "TorchAOLinearMethod.process_weights_after_loading",
+        "max_lines": 33
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/torchao.py",
+        "definition": "TorchAOLinearMethod.apply",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_torchao.py",
+        "definition": "test_reload_weights",
+        "max_lines": 52
+      }
+    ]
+  },
+  {
+    "id": "kv-cache-per-token-placeholder-scales",
+    "question": "Check per-token/head cache quantization versus per-tensor checkpoint scale handling through the actual KV-cache method. Preserve intended placeholder behavior and distinguish code contracts from an attention/model accuracy test.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+        "definition": "CompressedTensorsKVCacheMethod.process_weights_after_loading",
+        "max_lines": 25
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/kv_cache.py",
+        "definition": "BaseKVCacheMethod.create_weights",
+        "max_lines": 20
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/kv_cache.py",
+        "definition": "BaseKVCacheMethod.process_weights_after_loading",
+        "max_lines": 126
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_per_token_kv_cache.py",
+        "definition": "test_process_weights_sets_placeholder_scales",
+        "max_lines": 32
+      }
+    ]
+  },
+  {
+    "id": "fp8-input-quant-native-cuda-contract",
+    "question": "Compare QuantFP8 CUDA and native input quantization contracts for admitted group/static/dynamic settings, finite scales and shape handling. Verify that the supplied kernel regression binds the same operation; choose a concrete falsification or abstain.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/input_quant_fp8.py",
+        "definition": "QuantFP8.__init__",
+        "max_lines": 47
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/input_quant_fp8.py",
+        "definition": "QuantFP8.forward_cuda",
+        "max_lines": 54
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/input_quant_fp8.py",
+        "definition": "QuantFP8.forward_native",
+        "max_lines": 50
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_fp8.py",
+        "definition": "test_scaled_fp8_quant",
+        "max_lines": 81
+      }
+    ]
+  },
+  {
+    "id": "fp8-linear-reload-parameter-lifetime",
+    "question": "Trace supported FP8 linear weight reload from configuration through post-load parameter transforms and apply. Check whether repeated loading preserves actual weight/scale semantics; distinguish the existing regression from evidence of an uncovered supported caller.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/fp8.py",
+        "definition": "Fp8Config.get_quant_method",
+        "max_lines": 34
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/fp8.py",
+        "definition": "Fp8LinearMethod.process_weights_after_loading",
+        "max_lines": 63
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/fp8.py",
+        "definition": "Fp8LinearMethod.apply",
+        "max_lines": 46
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_fp8.py",
+        "definition": "test_fp8_reloading",
+        "max_lines": 95
+      }
+    ]
+  },
+  {
+    "id": "fp8-static-moe-scalar-scale-lifecycle",
+    "question": "Trace static FP8 expert activation scales from loaded parameters through kernel preparation and quant config. Check actual scalar/per-expert broadcasting and backend eligibility. Do not duplicate already-owned input-router-weighting fixes or infer a bug from an unsupported backend.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/fp8.py",
+        "definition": "Fp8Config.get_quant_method",
+        "max_lines": 34
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/fp8.py",
+        "definition": "Fp8MoEMethod.process_weights_after_loading",
+        "max_lines": 57
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/fp8.py",
+        "definition": "Fp8MoEMethod.get_fused_moe_quant_config",
+        "max_lines": 33
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_fp8.py",
+        "definition": "test_static_fp8_moe_input_scales_remain_scalar",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "modelopt-fp8-channel-checkpoint-experts",
+    "question": "Trace ModelOpt FP8 per-channel/per-tensor checkpoint metadata through expert scale preparation into quant config. Establish whether the provided checkpoint setup test actually exercises the expert consumer; request a specific missing call site or abstain instead of assuming test coverage.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptQuantConfigBase.get_quant_method",
+        "max_lines": 39
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptFp8MoEMethod.process_weights_after_loading",
+        "max_lines": 34
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptFp8MoEMethod.get_fused_moe_quant_config",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_fp8_pc_pt_checkpoint_setup",
+        "max_lines": 50
+      }
+    ]
+  },
+  {
+    "id": "modelopt-pbwo-output-padding-caller",
+    "question": "Trace ModelOpt block-FP8 weight-only linear output padding through the registered format and actual linear apply. Preserve the explicit non-128 input rejection; examine only supported shapes and whether padded outputs leak into a real caller. Existing characterization is not proof of a new bug.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "build_linear_method",
+        "max_lines": 20
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "_Fp8PbWoPartialBlock.apply",
+        "max_lines": 20
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptLinearMethod.apply",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_fp8_pb_wo_hides_output_padding",
+        "max_lines": 75
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_fp8_pb_wo_rejects_non_128_input",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "modelopt-nvfp4-lm-head-excluded-config",
+    "question": "Trace NVFP4 LM-head exclusion from config parsing to method admission and construction. Compare runtime module names and explicit exclusions with the existing supported ParallelLMHead regression; do not infer missing support from a deliberately ignored module.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptQuantConfigBase.get_quant_method",
+        "max_lines": 39
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "ModelOptQuantConfigBase.from_config",
+        "max_lines": 89
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/modelopt.py",
+        "definition": "build_linear_method",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_nvfp4_leaves_excluded_parallel_lm_head_unquantized",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_modelopt.py",
+        "definition": "test_modelopt_nvfp4_reads_exclude_modules_from_config_json",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "ct-parallel-lm-head-ignore-scheme",
+    "question": "Trace compressed-tensors ParallelLMHead method admission and target scheme matching for quantized, ignored and unmatched module names. Existing intended None results must stay valid; seek an actual supported mismatch, not broader quantization by default.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+        "definition": "CompressedTensorsConfig.get_quant_method",
+        "max_lines": 63
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+        "definition": "CompressedTensorsConfig.get_scheme_dict",
+        "max_lines": 36
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_compressed_tensors.py",
+        "definition": "test_get_quant_method_returns_linear_method_for_parallel_lm_head",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_compressed_tensors.py",
+        "definition": "test_get_quant_method_returns_none_for_ignored_parallel_lm_head",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_compressed_tensors.py",
+        "definition": "test_get_quant_method_returns_none_for_unmatched_parallel_lm_head",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "ct-fp8-moe-swiglu-parameter-forwarding",
+    "question": "Trace compressed-tensors W8A8 FP8 expert SwiGLU parameters through actual post-load kernel setup and apply. Verify the model configuration can reach the consumer, distinguish regular versus clamped SwiGLU, and avoid duplicate router-weighting work or claims from a synthetic unsupported object.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+        "definition": "CompressedTensorsConfig.get_quant_method",
+        "max_lines": 63
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w8a8_fp8.py",
+        "definition": "CompressedTensorsW8A8Fp8MoEMethod.process_weights_after_loading",
+        "max_lines": 75
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_w8a8_fp8.py",
+        "definition": "CompressedTensorsW8A8Fp8MoEMethod.apply",
+        "max_lines": 26
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_compressed_tensors.py",
+        "definition": "test_compressed_tensors_w8a8_fp8_moe_forwards_swiglu_params",
+        "max_lines": 28
+      }
+    ]
+  },
+  {
+    "id": "auto-gptq-module-discovery-mapper-lifecycle",
+    "question": "Trace checkpoint module discovery, nested-list flattening, name mapping and actual AutoGPTQ method admission. The unknown-list regression deliberately quantizes all layers when metadata is unavailable; preserve that behavior. Identify a supported mapped/checkpoint caller only, request missing helper evidence when needed, and abstain from changing an intended fallback.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/auto_gptq.py",
+        "definition": "AutoGPTQConfig.maybe_update_config",
+        "max_lines": 28
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/auto_gptq.py",
+        "definition": "AutoGPTQConfig.apply_vllm_mapper",
+        "max_lines": 20
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/auto_gptq.py",
+        "definition": "AutoGPTQConfig.get_quant_method",
+        "max_lines": 33
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_auto_gptq.py",
+        "definition": "test_auto_gptq_quantizes_every_layer_when_the_module_list_is_unknown",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "auto-awq-checkpoint-exclusion-fallback-config",
+    "question": "Trace AutoAWQ checkpoint dtype-based exclusions and mapped names into actual MoE fallback admission. Compare the copied normalized full_config with runtime exclusions; shallow dictionary copying or changed names alone is not a defect without a supported consumer. The existing tests prove original config preservation, not full model loading.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/auto_awq.py",
+        "definition": "AutoAWQConfig.maybe_update_config",
+        "max_lines": 21
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/auto_awq.py",
+        "definition": "AutoAWQConfig.from_config",
+        "max_lines": 23
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/auto_awq.py",
+        "definition": "AutoAWQConfig.apply_vllm_mapper",
+        "max_lines": 20
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/auto_awq.py",
+        "definition": "AutoAWQConfig.get_quant_method",
+        "max_lines": 77
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_auto_awq.py",
+        "definition": "TestAutoAWQConfigFromConfig.test_full_config_is_copy_not_original",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_auto_awq.py",
+        "definition": "TestAutoAWQConfigFromConfig.test_full_config_quant_method_is_awq_for_moe_fallback",
+        "max_lines": 22
+      }
+    ]
+  },
+  {
+    "id": "online-shared-staging-reload-ownership",
+    "question": "Trace the real OnlineSharedExpertLoader staging allocation, finalization and release lifecycle against the reload compatibility regression. Released staged formats intentionally reject reload; that rejection is not itself a bug. Check original constructor/backend preconditions and actual supported repeated-loading paths, not private-state mutation.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/online/shared_expert.py",
+        "definition": "OnlineSharedExpertLoader.__init__",
+        "max_lines": 63
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/online/shared_expert.py",
+        "definition": "OnlineSharedExpertLoader.finalize",
+        "max_lines": 27
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/online/shared_expert.py",
+        "definition": "OnlineSharedExpertLoader.release_staging",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_online_shared_expert_fusion.py",
+        "definition": "test_online_shared_expert_reload_compatibility",
+        "max_lines": 73
+      }
+    ]
+  },
+  {
+    "id": "online-shared-checkpoint-dequantize-slot-contract",
+    "question": "Trace staged checkpoint weights/scales through declared source dequantization and target shared-slot quantization into real routed/shared mixed loading. Establish checkpoint format, expert offset, supported dtype and exact selected quantizer before asserting scale/layout mismatch. The supplied ROCm/AITER test is source context, not evidence that NVIDIA hardware qualifies it.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/online/shared_expert.py",
+        "definition": "OnlineSharedExpertLoader.finalize",
+        "max_lines": 27
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/online/shared_expert.py",
+        "definition": "OnlineSharedExpertLoader.dequantize_staging",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_online_shared_expert_fusion.py",
+        "definition": "test_fse_online_quantization_routed_shared_loads_checkpoint_weights",
+        "max_lines": 145
+      }
+    ]
+  },
+  {
+    "id": "online-nvfp4-requantized-oracle-layer-boundary",
+    "question": "Trace layer-local NVFP4 requantization and shared-expert staging into kernel setup, comparing ordinary and requantized layers. Preserve the intentional bypass only where source format requires it; do not duplicate router-weighting or existing kernel-reuse work. Follow real constructor/backend reachability and request one decisive missing caller, or abstain.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/online/shared_expert.py",
+        "definition": "OnlineSharedExpertLoader.__init__",
+        "max_lines": 63
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/online/nvfp4.py",
+        "definition": "Nvfp4OnlineMoEMethod._quantize_weights",
+        "max_lines": 28
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/online/nvfp4.py",
+        "definition": "Nvfp4OnlineMoEMethod._setup_kernel",
+        "max_lines": 60
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_online_shared_expert_fusion.py",
+        "definition": "test_nvfp4_oracle_only_skipped_for_requantized_layers",
+        "max_lines": 65
+      }
+    ]
+  },
+  {
+    "id": "online-targets-fused-shard-resolution",
+    "question": "Trace explicit online target patterns through fused projection resolution and method admission. Preserve documented rejection of partial or conflicting shard schemes. Check actual supported model names and matching rules before alleging a gap; request one decisive missing caller or abstain.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/online/base.py",
+        "definition": "OnlineQuantizationConfig.get_quant_method",
+        "max_lines": 26
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/online/base.py",
+        "definition": "OnlineQuantizationConfig._resolve_targets_quant_method_metadata",
+        "max_lines": 72
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/online/base.py",
+        "definition": "_find_matching_targets",
+        "max_lines": 33
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_quantization_config_args.py",
+        "definition": "test_targets_reject_partially_matched_fused_layer",
+        "max_lines": 20
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_quantization_config_args.py",
+        "definition": "test_targets_reject_fused_shards_with_different_schemes",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "routed-expert-logical-physical-checkpoint-map",
+    "question": "Trace real checkpoint names through logical expert indexing into physical/EPLB destinations and fused gate/up halves. The supplied regressions already preserve repeated physical destinations; do not rediscover that fixed behavior. Investigate a supported interaction or state that the existing implementation suffices, with specific missing evidence if necessary.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/fused_moe/routed_experts.py",
+        "definition": "RoutedExperts.load_weights",
+        "max_lines": 108
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/fused_moe/routed_experts.py",
+        "definition": "_index_expert_mapping",
+        "max_lines": 22
+      },
+      {
+        "role": "test",
+        "path": "tests/kernels/moe/test_moe_weight_loading_padded.py",
+        "definition": "TestLoadWeightsExpertMapping.test_per_expert_weights_keep_all_physical_destinations",
+        "max_lines": 45
+      },
+      {
+        "role": "test",
+        "path": "tests/kernels/moe/test_moe_weight_loading_padded.py",
+        "definition": "TestLoadWeightsExpertMapping.test_per_expert_fused_gate_up_keeps_both_halves",
+        "max_lines": 24
+      }
+    ]
+  },
+  {
+    "id": "routed-expert-noncontiguous-padded-upload",
+    "question": "Trace noncontiguous CPU checkpoint tensors through W2 sharding and hidden-dimension padding into the CUDA destination. The supplied source test is not an executed transfer. Check the supported quantized parameter layout and real loader binding; avoid changing intentional oversized or scalar no-op behavior and request the missing caller rather than fabricating it.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/fused_moe/routed_experts.py",
+        "definition": "RoutedExperts._load_w2",
+        "max_lines": 52
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/fused_moe/routed_experts.py",
+        "definition": "RoutedExperts._narrow_expert_data_for_padding",
+        "max_lines": 36
+      },
+      {
+        "role": "test",
+        "path": "tests/kernels/moe/test_moe_weight_loading_padded.py",
+        "definition": "TestWeightLoadingWithPaddedHiddenSize.test_load_w2_chunks_noncontiguous_cpu_source_to_padded_cuda",
+        "max_lines": 52
+      },
+      {
+        "role": "test",
+        "path": "tests/kernels/moe/test_moe_weight_loading_padded.py",
+        "definition": "TestWeightLoadingWithPaddedHiddenSize.test_load_transposed_w2_with_padding",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "fp8-block-aligned-tp-checkpoint-layout",
+    "question": "Trace FP8 method admission and group/block scale loading against the block-aligned TP checkpoint tests. Establish the supported backend and complete constructor/loader route. Presharded weights are explicitly unsupported here, not a bug. Do not claim native numerical coverage from source text or propose an already-tested fix.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/fp8.py",
+        "definition": "Fp8Config.get_quant_method",
+        "max_lines": 34
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/fused_moe/routed_experts.py",
+        "definition": "RoutedExperts._load_model_weight_or_group_weight_scale",
+        "max_lines": 64
+      },
+      {
+        "role": "test",
+        "path": "tests/kernels/moe/test_fp8_tp_loading.py",
+        "definition": "test_fp8_block_aligned_tp_preserves_checkpoint",
+        "max_lines": 81
+      },
+      {
+        "role": "test",
+        "path": "tests/kernels/moe/test_fp8_tp_loading.py",
+        "definition": "test_fp8_block_aligned_tp_rejects_presharded_weights",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "wna16-linear-delegate-packed-projection",
+    "question": "Trace MoeWNA16 linear delegation into AutoGPTQ/AutoAWQ after packed projection name mapping. Current get_quant_method already forwards packed_modules_mapping; this is not a missing-fix claim. Check actual configuration exclusions and a supported fused-name caller, or abstain. Group/channel activation-order eligibility remains an explicit contract.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/moe_wna16.py",
+        "definition": "MoeWNA16Config.get_quant_method",
+        "max_lines": 34
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/auto_gptq.py",
+        "definition": "AutoGPTQConfig.get_quant_method",
+        "max_lines": 33
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/auto_awq.py",
+        "definition": "AutoAWQConfig.get_quant_method",
+        "max_lines": 77
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_moe_wna16.py",
+        "definition": "test_moe_wna16_forwards_packed_modules_mapping_to_linear_delegate",
+        "max_lines": 43
+      },
+      {
+        "role": "test",
+        "path": "tests/quantization/test_moe_wna16.py",
+        "definition": "test_moe_wna16_rejects_gptq_group_activation_order",
+        "max_lines": 20
+      }
+    ]
+  },
+  {
+    "id": "mxfp4-checkpoint-scale-encoding-boundary",
+    "question": "Trace checkpoint MXFP4 scale encoding/callback through MoE quant configuration. Distinguish checkpoint metadata conversion from the supplied kernel online-quantization scale reference: that test does not prove the loader is covered. Establish an actual supported checkpoint format and backend, request one missing binding when necessary, and avoid treating intentional E8M0 representation as ordinary floating point.",
+    "sources": [
+      {
+        "role": "caller",
+        "path": "vllm/model_executor/layers/quantization/mxfp4.py",
+        "definition": "Mxfp4Config.get_quant_method",
+        "max_lines": 25
+      },
+      {
+        "role": "producer",
+        "path": "vllm/model_executor/layers/quantization/mxfp4.py",
+        "definition": "Mxfp4MoEMethod._encode_mxfp4_weight_scale",
+        "max_lines": 20
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/mxfp4.py",
+        "definition": "Mxfp4MoEMethod.get_scale_weight_loader",
+        "max_lines": 23
+      },
+      {
+        "role": "consumer",
+        "path": "vllm/model_executor/layers/quantization/mxfp4.py",
+        "definition": "Mxfp4MoEMethod.get_fused_moe_quant_config",
+        "max_lines": 50
+      },
+      {
+        "role": "test",
+        "path": "tests/kernels/moe/test_mxfp4_moe.py",
+        "definition": "test_mxfp4_experts_quant_e8m0_scale_correctness",
+        "max_lines": 122
+      }
+    ]
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "id": "sse-framing-precedes-payload-validation",
+  "title": "SSE field extraction cannot repair early event dispatch",
+  "applies_when": "A streaming client reuses a correct data-field extractor, claims malformed JSON remains rejected, or tests events with a single HTTP write while another helper decides when an event is complete.",
+  "lesson": "Separate byte decoding, event framing, data-field extraction and JSON validation. Replay exactly the same bytes under different observed read partitions through the real client. At vLLM PR64143 head78b9199, completions/chat correctly accept metadata after the payload-extraction repair. However, one event containing two data fields with separately valid JSON objects is rejected as Extra data when coalesced, but returns success and text AB when split after the first object before its single newline. The inherited StreamedResponseHandler eagerly emits a complete-looking JSON prefix before the event delimiter. The same result at base4d95f222 proves this is an existing framing limitation rather than a regression introduced by the PR. Independently terminated events and a split multibyte UTF-8 character are healthy controls. Inspect actual handler invocations and identical wire hashes; a successful test controller exit alone is not a contract pass.",
+  "avoid_when": "Do not demand a full browser EventSource implementation from an API that documents a narrower protocol, or generalize this case to all backends. The observed target is the complete original request module with actual aiohttp3.14.5/regex/tqdm, Python3.12.10 and an owned loopback HTTP server; sys.setprofile records handler returns without replacing its algorithm. This is not full vLLM package/build, official suite, audio/model, GPU or performance qualification. PR64143 owns payload extraction and existing PR61534/61576 own framing work; read current author state before repeating the witness or opening work. Initial image import failure was environment setup, not a target failure. Neither this exposed case nor source-path retrieval establishes improved model reasoning, discovery yield or PR/cost efficacy.",
+  "evidence": [
+    {
+      "url": "https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation",
+      "note": "The event-stream algorithm accumulates data fields with LF and dispatches on a blank line. Two complete JSON objects in one event concatenate into an invalid single JSON payload; this is distinct from two separately delimited events."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/78b91991482946f483811db528cc1072e75290c2/vllm/benchmarks/lib/endpoint_request_func.py",
+      "note": "Exact peer head reuses _extract_sse_data in completions/chat/audio while leaving StreamedResponseHandler's complete-JSON-prefix emission unchanged."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64143#issuecomment-6456047182",
+      "note": "Independent real-HTTP base/head observation: metadata fixed on two endpoints, identical invalid event changes outcome with partition, healthy independent-event/UTF-8 controls; explicitly pre-existing, not a regression or competing repair."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/61534",
+      "note": "Existing author-owned framing work covers split separators and CRLF/CR. Its existence is an ownership/coverage pointer, not proof it repairs the separate malformed-data counterexample."
+    }
+  ],
+  "status": "counterexample"
+}

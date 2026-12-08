@@ -1,0 +1,38 @@
+{
+  "id": "file-size-limits-include-posix-shared-memory",
+  "title": "Per-file size limits cover shared memory and unpacked dependencies",
+  "applies_when": "A Linux Python multiprocessing or distributed-framework test fails with EFBIG/File too large during SharedMemory construction or os.ftruncate, especially under an owner-imposed RLIMIT_FSIZE or inherited ulimit -f. Also check before offline wheel/dependency installation under a per-file limit; a small compressed wheel can contain a larger native extension.",
+  "lesson": "Check the child's actual soft/hard RLIMIT_FSIZE and the required shared-memory segment size before blaming model code or paying for another GPU run. CPython's POSIX SharedMemory creation sizes its backing object with ftruncate; ample RAM or free /dev/shm space does not make an undersized file limit compatible. Include queue metadata in the calculation. Reproduce the mechanism cheaply in a separate CPU child with a segment below and above the limit, retain cleanup diagnostics, and then select a reviewed compatible environment or scoped allowance. Bound captured logs separately: a process-wide per-file size limit is neither a log-only limit nor a total disk/RSS/VRAM quota. Before upload/install/build, inspect the complete resolved wheel closure with ZipFile.infolist(): compare each non-directory file_size, not only the wheel archive size, with the observed child limit; also budget total expanded bytes and build intermediates. A msgpack 1.1.2 CPython 3.12 Linux wheel is 427556 compressed bytes but its native _cmsgpack.so member is 1405568 bytes, exceeding the observed 1048576-byte cap. Normal offline dependency installation stopped before DeepSpeed import. Choosing editable installation does not eliminate dependency binaries. Check promised executables too: this CPU image did not include uv. The earlier generic per-file advice already applied; missing these checks was owner preparation cost, not a newly discovered target bug. A subsequent observed cpu-cpp profile used the same Torch image with a reviewed 16 MiB file limit and executable 128 MiB /tmp, without changing broker defaults. Normal pip 25.3/PEP517/660 editable installation then succeeded; the real current DeepSpeed norm helper produced 3 healthy package/nonempty passes and 2 empty-input stack failures on CPU, with CUDA uninitialized. This is local known-report evidence, not CUDA training or repair qualification. The older pip 25.0.1 develop path had attempted nested build isolation; preserve that failure and set no-index/find-links/no-retry for child installers as well as explicit frontend flags.",
+  "avoid_when": "This is a Linux POSIX allocation mechanism, not a Windows named-memory claim. EFBIG alone does not prove RLIMIT_FSIZE is responsible; trace the failing syscall and distinguish ENOSPC, permissions and mapping/registration failures. Do not remove sandbox limits, raise host-wide settings, or weaken unrelated GPU guards to force a pass. A successful allocation does not establish leak-free cleanup, distributed/model correctness or performance; preserve resource-tracker diagnostics independently. ZIP size metadata is an early incompatibility check, not verified extraction/ABI/import correctness or a hostile-archive validator. Matching a wheel to official file metadata does not qualify a whole dependency closure. Do not silently omit requirements, replace a native dependency with a stub, raise limits, or replay stopped package attempts to make a target test appear green. The DeepSpeed report belongs to its existing author; these setup failures provide no evidence about norm or training behavior.",
+  "evidence": [
+    {
+      "url": "https://github.com/python/cpython/blob/v3.12.10/Lib/multiprocessing/shared_memory.py#L109-L123",
+      "note": "The POSIX constructor calls os.ftruncate before mmap and resource-tracker registration, and unlinks on OSError. This supports inspecting allocation separately from later cleanup; it is not evidence that all versions have warning-free failure cleanup."
+    },
+    {
+      "url": "https://docs.python.org/3.12/library/resource.html#resource.RLIMIT_FSIZE",
+      "note": "Documents RLIMIT_FSIZE as a process file-size bound and soft/hard limit semantics, not a log-only or aggregate storage budget."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/fc47cc8fff8282b7fa2b257468b8595f91a1a741/vllm/distributed/parallel_state.py#L563-L567",
+      "note": "This revision creates a model-parallel message queue with 4 MiB chunks and six slots. Its shared-memory allocation therefore exceeds 24 MiB once per-slot reader metadata is included; a 16 MiB per-file cap is incompatible before model execution."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/fc47cc8fff8282b7fa2b257468b8595f91a1a741/vllm/distributed/device_communicators/shm_broadcast.py#L324-L339",
+      "note": "ShmRingBuffer computes (max_chunk_bytes + metadata_size) * max_chunks and supplies that size to SharedMemory after checking free shared-memory space. Free-space and per-file-limit admission are separate conditions."
+    },
+    {
+      "url": "https://pypi.org/pypi/msgpack/1.1.2/json",
+      "note": "Official file metadata SHA256 372839311ccf6bdaf39b00b61288e0557916c3729529b301c52c2d88842add42 matched the acquired CPython 3.12 manylinux x86_64 wheel. Local ZIP inspection records 427556 archive bytes and 1405568 bytes for msgpack/_cmsgpack.cpython-312-x86_64-linux-gnu.so; the metadata URL alone does not provide an installed-runtime pass."
+    },
+    {
+      "url": "https://github.com/deepspeedai/DeepSpeed/blob/8a47f98915b9e6dab61f877d889f1f257274da4c/setup.py",
+      "note": "Current setup reads the normal requirements, including msgpack, independently of DS_BUILD_OPS=0. A CPU-only no-native-op intent does not remove those dependencies. Our setup stopped before package import/tests; this is not independent confirmation of issue 8912."
+    },
+    {
+      "url": "https://github.com/deepspeedai/DeepSpeed/blob/8a47f98915b9e6dab61f877d889f1f257274da4c/deepspeed/runtime/utils.py#L909-L972",
+      "note": "Complete current helper stacks local norm values before optional collectives. Our normal installed package CPU checks reproduce the empty-list L2/infinity exceptions; no actual training-rank reachability, multi-rank/NCCL result or author repair was independently validated. The author report remains issue8912; no competing patch was created."
+    }
+  ],
+  "status": "validated"
+}

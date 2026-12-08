@@ -1,0 +1,30 @@
+{
+  "id": "reasoning-effort-is-model-specific",
+  "title": "Calibrate the model's reasoning effort before increasing discovery concurrency",
+  "applies_when": "A reasoning model exhausts completion allowances without a final answer, or a model migration assumes that none and omitted effort disable thinking.",
+  "lesson": "Check the exact model's template and serving documentation before raising output caps or parallelism. GLM-5.3 documents low/high/max and defaults to max for omitted or unrecognized effort; none is not a thinking-off setting. Explicit low is a bounded calibration candidate, not a universal default. Recheck each adapter's actual request: a tool-free backend forwarding controller configuration does not prove a separate native-agent SDK received it. Test the old omission, explicit forwarding and absent-stays-absent control through the real SDK against an owned loopback endpoint before spending model calls. A transparent accounting relay may deliberately reject a configured effort field rather than alter the request; that is an interface contract, not a model failure. Put the reviewed option in the original method's SDK kwargs and bind both configurations; do not delete it to make the experiment start. Compare actual request hashes at the relay and owned provider stand-in. Freeze the exact request and compare completed visible answers, schema validity, inclusive completion usage and wall time on representative tasks. A short final JSON answer can still require a larger inclusive completion allowance: inspect finish_reason and charged usage, not visible answer length alone. Keep incomplete responses and their charged usage; do not classify them as no findings. Calibrate on real source packets as well as a synthetic greeting; successful API/schema plumbing does not establish sufficient allowance for investigation. Apply any change explicitly in controller configuration and keep frozen research arms unchanged. MiniMax documents another model boundary: M3 accepts thinking.type=disabled, whereas M3.1-Flash rejects it and uses reasoning_effort for thinking depth. Keep thinking mode separate from effort and pass an explicit reviewed option through the actual caller; do not infer either model's behavior from the other. Use independently adjudicated positive, negative and missing-context controls when qualifying an operational profile. Inspect the mechanism and next-evidence decision as well as the label: a fast no_lead may stop automatic follow-up while its text still requests a decisive missing contract. Neither more reasoning nor a shorter valid answer replaces that evidence.",
+  "avoid_when": "Do not transfer GLM-5.3 settings to another model or assume a gateway forwards a parameter merely because it accepts the request. Low effort may reduce discovery quality. A completed answer is not a verified bug, and a single diagnostic is not accuracy, PR yield, causal cost or throughput evidence. A successful trial at a larger cap does not prove the cap caused faster or cheaper completion; record stochastic and cache differences and retain all failed trials. There is no universal output allowance. An absent reasoning-token counter remains unknown; do not subtract guessed reasoning from inclusive completion tokens. A thinking-disabled arm is a different requested mode, not a neutral repair or retrospective success for an earlier failed thinking-enabled arm. A tiny completed JSON fixture does not qualify real source investigation, native-task completion or accuracy.",
+  "evidence": [
+    {
+      "url": "https://huggingface.co/zai-org/GLM-5.3#note",
+      "note": "The model authors document three effort levels and a max default for omitted or unknown values. This describes the model, not any particular private endpoint's runtime configuration."
+    },
+    {
+      "url": "https://docs.vllm.ai/en/latest/api/vllm/parser/glm47_moe/",
+      "note": "The GLM-5.3 parser guard ignores disabling switches for an always-thinking chat template rather than leaking reasoning into content. This is serving implementation evidence, not a measured efficiency result."
+    },
+    {
+      "url": "https://github.com/SWE-agent/mini-swe-agent/blob/04d809ceab9df28f9adaed044884180159172930/src/minisweagent/models/litellm_model.py",
+      "note": "Pinned native model merges model_kwargs with call kwargs before LiteLLM. A caller must actually populate the optional effort field; acceptance of another adapter's configuration is not native request parity. SDK HTTP serialization against a local stand-in does not prove a real gateway realizes the requested effort."
+    },
+    {
+      "url": "https://api-docs.deepseek.com/guides/thinking_mode/",
+      "note": "The official hosted API distinguishes reasoning_content from the final content, a thinking toggle from reasoning_effort, and documents model-specific defaults and mappings. This is not proof that a private OpenAI-compatible gateway forwards or implements these controls; inspect its actual request and returned completion/finish metadata. No particular output cap or discovery benefit follows from this documentation."
+    },
+    {
+      "url": "https://platform.minimax.io/docs/api-reference/text-openai-api",
+      "note": "Official OpenAI-compatible request table checked 2026-10-28 distinguishes M3 disabled/adaptive thinking from M3.1-Flash mandatory thinking; completion caps include thinking and reasoning_split is a separate formatting switch. A particular endpoint still needs independent wire, usage and task checks; no discovery/performance benefit follows from this documentation."
+    }
+  ],
+  "status": "validated"
+}

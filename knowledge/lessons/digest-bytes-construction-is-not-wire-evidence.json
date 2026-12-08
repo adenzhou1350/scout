@@ -1,0 +1,18 @@
+{
+  "id": "digest-bytes-construction-is-not-wire-evidence",
+  "title": "Follow Digest credential bytes through the real challenge and wire",
+  "applies_when": "Investigating Requests HTTPDigestAuth credentials, bytes/string formatting or a report whose literal snippet only constructs an auth object while its claimed failure occurs during a later challenge/response.",
+  "lesson": "Separate constructor acceptance, source-based inference, manually populated challenge state and actual Session.get wire behavior. In Requests 3c7baaa, HTTPDigestAuth declares bytes/bytes and str/str overloads, but build_digest_header interpolates credentials into A1 and the username field; bytes become Python repr text. A successful constructor does not execute that path. Use a bounded task-local challenge server and independent Digest calculation to observe the public request, plus healthy string credentials and a deliberately wrong-password control so server acceptance/rejection is meaningful. The real current package failed both ASCII and UTF-8 bytes credentials, including a declared bytes/bytes overload; ASCII bytes isolate the representation issue from competing Unicode charset interpretations. Read complete public discussion and related existing-author fixes before any contribution. Keep source inference and native witness evidence at their actual levels.",
+  "avoid_when": "One local MD5/qop-auth exchange is not an RFC/algorithm/charset/interoperability matrix, proof that every non-Latin credential fails, or validation of another author's repair. The stdlib quoted-field parser interprets backslash escapes; parsed username hex is not raw Authorization-header hex. Hand-populating thread-local challenge state is a helper witness, not an end-to-end Session result. A later owner wire check cannot be credited as evidence acquired by a prior model arm. This was old known issue6102 with existing author PRs6772/7267: no competing patch, public review or publication was made. Contribution/AI rules still apply. Knowledge availability does not establish model consumption or improved discovery cost/PR conversion.",
+  "evidence": [
+    {
+      "url": "https://github.com/psf/requests/blob/3c7baaa05ab4aa49cc819ce3a819d260de19c157/src/requests/auth.py",
+      "note": "Complete current class stores credentials and builds A1/header with f-strings. A normal installed2.34.2 wheel matched raw Git package bytes. Post-prediction real Session.get/localhost observations: ASCII strings200; wrong-password control403 with correct username; ASCII bytes, UTF-8 bytes and reported mixed credentials403 with incorrect parsed username and Digest. No source edits or author-patch qualification."
+    },
+    {
+      "url": "https://github.com/psf/requests/issues/6102",
+      "note": "Public report distinguishes a constructor snippet from the asserted corrupt header. All nine comments and bounded existing-author PR information were retained; their claims are secondary evidence, not a private oracle or new discovery."
+    }
+  ],
+  "status": "validated"
+}

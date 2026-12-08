@@ -1,0 +1,26 @@
+{
+  "id": "cache-namespace-controls-need-identical-prefix-inputs",
+  "title": "Control explicit prefixes before comparing cache namespace compatibility",
+  "applies_when": "A cache/object-store key must encode chunk geometry, or cross-process regression checks compare whole namespace strings produced by a fixture with random UUID/run prefixes.",
+  "lesson": "For vLLM OBJ PR63655, the same candidate39-case test file against parent production code gave38pass/1namespace-fail; the author's head passed39. FileMapper hashes blocks_per_file, but the OBJ caller had relied on its default1 rather than forwarding blocks_per_chunk. A separate fixed-input control showed chunks1/2/4/8 collide before the repair and have four distinct keys after it; default chunk1's whole key and run configuration remain equal. First compare inputs, not only outputs: our initial extra wrapper failed because the author's _RUN_PREFIX uses uuid4 independently per process. Preserve that failed comparison. A fresh control supplied the same explicit prefix to the author's mock factory before calls; it did not strip different substrings from saved outputs or modify production code. Reuse the already completed official pair rather than rerunning it for an accounting mistake. Full scopes/costs are retained in docs/reproductions/obj-chunk-namespace-peer/result-v1.json.",
+  "avoid_when": "A random prefix can be a real required isolation boundary; never remove it from production or normalize it away just to pass. Here it was an independently selected fixture input, and only a separately declared same-input observation supports compatibility. Tests used mocked NIXL, exact PR/base Python source and disclosed reused0f6b native wheel libraries with Torch2.14, not an exact native build, live S3/OBJ, GPU, serving or performance qualification. Existing-author PR63655 owns the repair; do not count peer feedback as a new own PR or claim Scout efficacy from this case.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/63655#issuecomment-6414324375",
+      "note": "Independent AI-assisted native CPU parent/head pair plus a separate fixed-prefix key control; scope explicitly excludes live storage, exact native build and performance."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/f57aa51ac7b4fd702087629db4b083f53bb44233/vllm/v1/kv_offload/tiering/obj/manager.py",
+      "note": "Author's exact repair forwards offloading_spec.blocks_per_chunk as FileMapper.blocks_per_file; the sole production-file change relative to parent d7595a7."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/f57aa51ac7b4fd702087629db4b083f53bb44233/vllm/v1/kv_offload/file_mapper.py",
+      "note": "Storage identity includes blocks_per_file while root_dir/prefix remains a caller-supplied input. Same geometry does not imply equal complete keys under different prefixes."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/f57aa51ac7b4fd702087629db4b083f53bb44233/tests/v1/kv_offload/tiering/test_obj_tier.py",
+      "note": "The mock factory uses _RUN_PREFIX=test/uuid4; original39-case validation and later constructor controls have distinct scopes."
+    }
+  ],
+  "status": "validated"
+}

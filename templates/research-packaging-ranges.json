@@ -1,0 +1,26 @@
+{
+  "objective": "Source-grounded Packaging range/specifier correctness research, with independent native reproduction before any contribution.",
+  "queue_target": 8,
+  "context_workers": 1,
+  "refill_batch": 4,
+  "source_windows": 4,
+  "repos": [
+    {
+      "repo": "pypa/packaging",
+      "ref": "main",
+      "source_prefixes": [
+        "src/packaging/_ranges.py",
+        "src/packaging/ranges.py",
+        "src/packaging/specifiers.py"
+      ],
+      "source_windows": 16,
+      "source_change_windows": true,
+      "issue_intake": false,
+      "followup_import_context": true,
+      "followup_code_search": true,
+      "followup_feature_test_context": true,
+      "followup_pr_review_context": true,
+      "question": "Investigate supported public Marker/Requirement and VersionRange/SpecifierSet producer-consumer contracts, including parsing, canonical interval invariants, evaluation, composition and serialization. Request actual definitions, callers, applicable specifications and original tests when context is missing. Respect documented prerelease/local/literal behavior, process-constant caches and private-state preconditions; fabricated objects or mocked expectations alone do not establish a regression. Scope ownership and prior validation to the actual files, change and runtime: an unrelated merged PR is not a blanket prohibition on investigation. Recheck author work before proposing a competing patch. Report unvalidated hypotheses and discriminating native plans only; do not invent novelty, execution, performance or Ready status. Models have no tool, install, network, GPU, publication or policy authority. Preserve failures and uncertainty."
+    }
+  ]
+}

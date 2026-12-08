@@ -1,0 +1,30 @@
+{
+  "id": "dsa-pipeline-computed-state-ownership",
+  "title": "DSA shared top-k reuse crosses a pipeline stage's computed-state boundary",
+  "applies_when": "Reviewing vLLM DeepSeek-V3.2/GLM DSA indexer reuse, topk_indices_buffer, PP stage handoff or a proposed repair for stale sparse-attention indices. This is revision-scoped source/ownership guidance, not a verified multi-GPU result.",
+  "lesson": "Trace the index-producing layer, subsequent reuse layers and the actual PP partition before treating a per-rank buffer as available on the next rank. At the cited current NVIDIA model, the shared int32 top-k buffer is allocated on each rank, while the outgoing IntermediateTensors and receive factory carry hidden_states/residual only. Rebuilt schedule metadata does not itself regenerate computed top-k choices. Review the persistent receive factory, receive-side copy before reuse and outgoing payload together, not only the forward return. Existing Draft PR59961 implements that NVIDIA handoff; its actual two-file patch was inspected. The newer issue63170 is not linked in that PR body: an issue-number lookup alone returned no match, while a same-repository topk_indices_buffer search found the existing work. Check the actual patch and current state before proposing any competing implementation. Later head868f18bc is Ready and broadens model wiring. Its unchanged11-case CPU test passes with complete utils/DSA attention/NVIDIA model modules over the older official e68 CPU distribution. Against actual PR merge base dd5f5eeb, the real middle-stage forward test reads stale top-k (6/6 entries differ); ten other failures are absence of the new helper/buffer APIs, not independent bugs. Preserve the test layer/PP doubles and standalone-no-conftest adaptation. The last commit parent already had partial repair and was rejected before execution; do not call a last-parent comparison the full-PR baseline.",
+  "avoid_when": "A boundary whose first layer recomputes the indices has a different requirement; do not send every cache or add transport to all models by analogy. Check DBO/microbatch lifetimes, graph buffers, MTP and AMD separately rather than asserting that this patch qualifies them. Reported B200/H200/B300 quality and throughput are the original authors' measurements, not our independent reproduction. Source inspection and an existing Draft do not establish a complete fix, model accuracy, CI, merge or policy-efficiency benefit. An empty issue-number search is not novelty, and this known public case is not a prospective held-out discovery. The later CPU handoff check is not a full PR-head build, actual collective, graph/DBO, HY-V4/AMD or NLL/model-accuracy result. Both native units terminated; no GPU/provider/model calls or selector efficacy were measured.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/47c091b1006b2c5a13b7475fe919199646623fd7/vllm/models/deepseek_v32/nvidia/model.py",
+      "note": "The source allocates a shared rank-local topk_indices_buffer; factory and outgoing stage payload contain hidden_states/residual. This is a source contract observation, not execution or proof that every partition is affected."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/59961",
+      "note": "Open Draft at inspected head ca1a6978ead340d6093f059b56400f2bb1519f4d. Both complete file patches inspected: factor reuse predicate, allocate the persistent int32 receive entry, copy it before layers and include it in stage output. Author-owned NVIDIA implementation; no independent accuracy/throughput verification or claim of AMD coverage."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63170#issuecomment-6351236960",
+      "note": "Our bounded ownership check linked the newer report to existing PR59961, explicitly source-only and AI-assisted. No competing PR or multi-GPU experiment was started; original Scout lead/uncertainty remains historical."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/868f18bcad338e1179811f2f14b923c6f8254761/tests/models/deepseek_v32/test_pp_topk.py",
+      "note": "Exact unchanged11-case author test; independently executed on Python3.12.3/Torch2.14+cpu/Transformers5.19 with three complete modules over older e68 CPU dependencies. Real model forward plus intentionally doubled layer/PP topology; not full build or multi-GPU quality."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/59961#issuecomment-6547290694",
+      "note": "Independent CPU result and limits returned to the existing author. Ready head868f18bc, not merged. No competing PR; raw original Scout outcomes remain historical."
+    }
+  ],
+  "status": "hypothesis"
+}

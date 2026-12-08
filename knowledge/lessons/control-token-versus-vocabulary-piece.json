@@ -1,0 +1,38 @@
+{
+  "id": "control-token-versus-vocabulary-piece",
+  "title": "Distinguish tokenizer control IDs from ordinary vocabulary pieces",
+  "applies_when": "Marker resolution changes from encode(text) to convert_tokens_to_ids(token), especially for parser control tokens and configurable reasoning start/end strings.",
+  "lesson": "A non-unknown vocabulary ID is not necessarily a control token or the same encoding as literal text. With real MistralCommonBackend, a registered ordinary piece can omit the word-boundary form produced by encode. At peer head10bba0e, the extracted marker helper maps Hello to16998 instead of the original text encoding23325;16998 is not special. Four fixed ordinary strings differ, while three unknown-marker fallbacks and two genuine-control-token controls pass. Use the actual tokenizer, not just a mock that defines the desired distinction. Check special/control markers, unknown text markers and ordinary registered pieces. Restrict any control-ID fast path to the parser/tokenizer's supported control-token contract; preserve plain-text encoding where that is the promised behavior. Follow the returned sequence into its exact matching/forced-output consumer before claiming a user-visible repair. Author head33757c8 subsequently restricts this fast path to all_special_ids. The unchanged nine-case v3 component fixture then passes9/9, while old10bba0e retains4 failures/5 passes. This addresses the ordinary-piece compatibility edge without substituting a mock for the real tokenizer. A separate official Small4 tekken asset at a11f36b declares v15, not assumed v13. Against that real asset, the reported encode expression splits THINK markers exactly as the issue reports; author33757c8 resolves34/35. Matched twelve-case controls give baseline8pass/4control failures versus helper12pass. Unknown ID0 is itself special, so exclude unk before accepting special membership. Later full-config/native-budget checks used actual ModelConfig, cached MistralTokenizer, complete ReasoningConfig and MRV1 CUDA logits on B300: original3pass/2fail, peer5pass. Real control history with budget2 leaves end logit0 in the original but forces only ID35 to1e9 after the repair; normal-budget/completed/custom-text controls pass. Both strict captures are clean. These selected contracts use full335 Python/module overlays and reused0f native artifacts, not an exact-peer full build.",
+  "avoid_when": "Special-ID membership alone is not a universal repair: parser modes can intentionally use literal text and different tokenizers may expose different unknown/control interfaces. Native component evidence is not full vLLM module, ReasoningConfig, budget-state, serving, every tokenizer version or output-accuracy qualification. This counterexample does not disprove the original Mistral control-token report or establish that the complete proposed PR fails in a model. Do not open a competing PR; check its current head and author response. This is advisory evidence, not measured Scout efficacy or saved cost. The ordinary-piece component regression was resolved at33757c8; do not repeat unchanged helper checks merely because older evidence failed. Reopen for a changed head or a distinct consumer/tokenizer-mode failure, retaining all model-level qualification limits. The first v15 fixture incorrectly asserted unknown IDs were never special; retain its failed runs and correct only that precondition, then rerun both arms. Asset-level metadata and exact runtime matter; filenames or model families do not prove tokenizer versions. Preserve the separately blocked CUDA-hidden CPU attempt: even CPU logits can reach a pinned-memory allocator requiring CUDA in that wheel. Do not patch transfer helpers or relabel lifecycle-INCONCLUSIVE captures to claim a native pass. The later GPU result supersedes neither those failures nor remaining server/model/v13 limits.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/10bba0eac79078f92da0f4e75a509b28f38285f9/vllm/config/reasoning.py",
+      "note": "Peer helper accepts any convert_tokens_to_ids result unequal to unk, and all three configurable marker resolutions call it. Full source was retained, but native execution extracted only this exact helper AST; no full vLLM import is claimed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/65ff14056a1833785a843641b87bbc3f6330338e/vllm/tokenizers/mistral.py#L435-L441",
+      "note": "MistralTokenizer delegates convert_tokens_to_ids to the real Transformers backend. Static wrapper evidence, not an independently executed vLLM tokenizer object."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64372#issuecomment-6489475658",
+      "note": "Independent native Windows CPython3.12.13 component checks used mistral_common1.12.0, Transformers5.19.0 and the genuine bundled v3 SentencePiece data. Four ordinary-marker checks fail and five fallback/control checks pass; the exact public API snippet separately passes its three-output assertion. No v13/model/engine result or alternative PR."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/33757c84877d16682c8fc8b91cf0231b0598ec3d/vllm/config/reasoning.py",
+      "note": "Author adds special-ID membership before selecting a converted ID. Exact helper with real bundled v3 tokenizer passes all nine unchanged component cases; old head still fails four ordinary-marker controls. Not a full module/config/v13/budget/serving result."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64372#issuecomment-6503000947",
+      "note": "Existing scoped follow-up acknowledges the author repair. A later retained same-fixture pair independently confirms those component counts; no new PR, review approval or CI claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64372#issuecomment-6511091098",
+      "note": "Independent official pinned Tekken v15 asset check, SHA b1272b95: old encode expression8pass/4control failures; exact33757c8 helper12pass. Same real backend/runtime in both arms, no full vLLM/budget/model. Initial mistaken unknown-ID precondition was retained and corrected before accepting the matched pair."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/335dd77b09161c5d63139b4e7ae51bb9928305b1/vllm/v1/sample/thinking_budget_state.py",
+      "note": "Executed real MRV1 matching/update/forcing on B300 with exact baseline/33757c8 ReasoningConfig module overlays and official v15 tokenizer/config. Five custom cases: old3pass/2assertion failures vs peer5pass. Torch2.14/Transformers5.20.2/mistral_common1.12.0, reused0f native artifacts; no model weights, sampler/server accuracy or performance qualification. Existing comment6511091098 now records this scoped follow-up."
+    }
+  ],
+  "status": "counterexample"
+}

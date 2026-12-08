@@ -1,0 +1,30 @@
+{
+  "id": "paired-cargo-artifact-attribution",
+  "title": "Verify paired source changes and bind executed artifacts separately",
+  "applies_when": "An owner replays a peer patch or compares Rust source trees, especially under an enclosing Git checkout, with a shared CARGO_TARGET_DIR, normalized archive modification times or an unexpectedly instant build after a production change.",
+  "lesson": "Keep source, dependencies and executed artifacts as separate identities. In the retained vLLM PR #64390 check, the baseline plus peer regression tests failed 3 of 8 cases. Matching peer source hashes did not suffice: its first shared-target invocation compiled nothing and repeated the 3 failures. A separately recorded fresh-target invocation of unchanged peer source/tests passed 8 of 8; the executable basename stayed equal but its SHA256 differed. Do not publish the first observation as a source-level PR regression. Inspect actual target/intermediate directories and compiler wrappers. Prefer separate artifact namespaces for mutually exclusive variants, or a reviewed changed-crate rebuild whose artifact attribution is established. SDK/registry-cache reuse remains useful; it is different from assuming a target artifact belongs to the current source. Retain invalid artifact observations and their costs. Before transporting an existing native artifact, inspect ABI requirements and independently compare compressed input, expanded per-file and temporary capacities. In the separately scoped offline admission probe, the container could bind loopback, but debug-stripped Rust binaries still exceeded52MB (40.6MB allocated sections) and needed GLIBC_2.39 versus container2.36. Bundles with private library copies exceeded20MB, above8MiB persistence; no target was uploaded or executed. Inspecting or stripping a private copy grants no execution authority. See docs/reproductions/native-binary-admission/; preserve the terminal capacity result instead of replaying setup or evading guards.",
+  "avoid_when": "Do not mandate cold dependency/toolchain installation, delete unrelated caches, silently replace historical results or call a matching binary basename a content identity. A zero exit from git apply is also insufficient: an owner replay beneath an enclosing checkout skipped every patch, and the subsequent unchanged-source runs were invalid peer comparisons. Check the repository root, inspected before/after content and intended changed tests before execution. The fresh-root correction is retained in docs/reproductions/deepseek-v41-render-controls/, including its wasted run. This is not evidence of a defect in either peer PR. The private observation does not establish every Cargo freshness mechanism or prove normalized timestamps were the sole cause. The current Cargo Book describes separately configurable target/build directories; inspect the installed Cargo version and configuration rather than assuming CARGO_TARGET_DIR covers all intermediate caches. An 8-case lib-test result does not qualify the whole bench suite, actual server deadlock, mm-processor engine, current main, GPU/performance, a new PR or selector efficacy. Peer64390 subsequently merged as a1e212757c409ce56a15109a7b1342eef4d814b1 on2026-10-29. Do not keep repairing the one-off full-suite environment solely to support that completed PR. Retain the unexecuted loopback coverage and reopen a validation route only for a distinct decision; upstream merge does not turn our older environment failure into a pass.",
+  "evidence": [
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/build-cache.html",
+      "note": "The official Cargo Book documents target-directory selection, intermediate build directories, dep-info files and compiler-wrapper caches. It supports inspecting artifact location and reuse; it does not supply the private project's failure/pass observations or establish a Cargo1.95 cache bug."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/edc704dabe703126f0309c032f83cd7210b8ab5f/rust/src/bench/src/config.rs",
+      "note": "Exact peer source includes zero/positive concurrency regressions and the production guards. Retained owner source/binary controls are documented in docs/reproductions/vllm-rust-bench-zero-concurrency/, not independently asserted by this public source citation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/edc704dabe703126f0309c032f83cd7210b8ab5f/rust/src/bench/src/sweep.rs",
+      "note": "Exact peer sweep parsing/tests cover zero values and positive lists. They are part of another contributor's PR64390; no competing PR or full-engine claim follows from checking them."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/6abe50a79fad00871032a038723ee2ccc1a332ab/vllm/tokenizers/deepseek_v41.py",
+      "note": "Peer PR62729 forwards both generation controls. Exact inspected diffs must actually change the staged source before comparing them; this public source does not prove the private replay outcome or HTTP/model qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/64390",
+      "note": "Current GitHub PR API readback confirms another contributor's merge on2026-10-29, merge SHA a1e212757c409ce56a15109a7b1342eef4d814b1. Our independent8-case pair was at older edc704d; no merged-head/native full-suite rerun or evidence that the private check influenced acceptance is claimed."
+    }
+  ],
+  "status": "counterexample"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "private-python-sites-and-loaded-dependency",
+  "title": "Check .pth processing and actual imports in pip --target environments",
+  "applies_when": "A private pip --target directory, .pth file or site.addsitedir setup is used, and distribution metadata may disagree with the dependency actually imported by the target interpreter.",
+  "lesson": "A pip --target directory is not automatically a site directory: adding it to sys.path does not process its .pth files. Review the wheel's path configuration; use a normal private environment, reviewed site.addsitedir, or an explicit equivalent package path. Check the imported dependency's __file__ before testing, not only distribution metadata: new metadata can coexist with an old globally imported module. A successful installation or a newer distribution record does not establish which Python module executes. Inspect its actual path and required dependencies in the target child before native validation.",
+  "avoid_when": "Do not process unreviewed .pth import statements or use a metadata-only check as source/ABI qualification. This lesson concerns import selection and site processing, not cross-OS dependency markers, permission bypasses, model correctness or performance.",
+  "evidence": [
+    {
+      "url": "https://docs.python.org/3.12/library/site.html#site.addsitedir",
+      "note": "site.addsitedir adds a directory and processes its .pth files; import lines in those files execute code. Plain sys.path insertion is not this operation. Review trusted artifacts before processing them. These documented mechanisms do not qualify an installed dependency, compiler or GPU kernel."
+    },
+    {
+      "url": "https://pip.pypa.io/en/stable/cli/pip_install/#cmdoption-t",
+      "note": "--target installs packages into a specified directory. It does not establish which module a separate interpreter imports, install every omitted dependency under --no-deps, or prove native ABI compatibility."
+    }
+  ],
+  "status": "validated"
+}

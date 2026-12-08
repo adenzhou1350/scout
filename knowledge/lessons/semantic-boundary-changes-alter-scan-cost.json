@@ -1,0 +1,42 @@
+{
+  "id": "semantic-boundary-changes-alter-scan-cost",
+  "title": "A corrected semantic boundary can make a repeated scan quadratic",
+  "applies_when": "A helper is called once per rendered message or item, and a correctness fix changes which item ends its backward scan; examples include DeepSeek V4.1 tool-result turn boundaries and long agent loops. Also applies when filesystem existence predicates replace direct membership checks on a shared in-memory store.",
+  "lesson": "Recheck the caller's total work after changing an early-exit condition, not just the helper's output. DeepSeek V4.1 tool-result-only user messages must not start a new user turn. Before that correction, repeated last-user searches stopped near the end; afterward they can cross the entire ongoing tool loop for every rendered message. First require byte-identical prompts under the corrected reference, then use increasing conversation sizes and a separate call-count probe to distinguish a complexity change from timing noise. If the boundary is invariant during one encode call, compute its index once and pass it to each render. Do not use the old, semantically incorrect prompt as the performance-equivalence control. In fsspec memory9fa1ae8, mkdir misses directories implied by child files and therefore makedirs(exist_ok=False) can wrongly succeed. A local one-line exists() repair passed native Windows/Linux controls, but info() scans the store on every creation. A native diagnostic of500 mkdir calls after10,000 files measured0.002553s original versus0.427173s proposed, excluding file setup. That is a size-dependent metadata-path warning, not an application or portable slowdown estimate. Hold the naive repair while retaining the confirmed contract failure; correctness tests alone do not make it upstream-ready. At author-owned fsspec PR2411 head627c39b againstb13312f, replacing membership with isdir() passes the same175 memory tests on Windows3.14 and offline Linux3.12. But the new exact-head Windows3.14 base/head/head/base diagnostic still measures2.688ms versus287.886ms for500 new mkdir calls after10,000 files, six samples per arm, excluding population. This confirms the scoped correctness/cost tradeoff rather than qualifying that PR as globally ready.",
+  "avoid_when": "An index can change during rendering, across independently rendered contexts, or between requests; do not introduce a global or stale cache. Per-message direct callers may still need a fallback calculation. Constant helper-call count does not prove the entire encoder is linear. A source-unit long-loop improvement does not establish API, tokenizer-ID, model accuracy, production prevalence or end-to-end serving speedup. Existing open fixes are author-owned work, not a reason to publish another competing PR. A filesystem index must preserve supported store mutations, clear/replacement, and cross-instance visibility; same-length key changes invalidate length-only caches. Do not silently make implied directories persistent just to obtain fast membership. The held scan repair is not evidence that the bug is false or that every correct repair has this cost.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/739d1573cfd782e9586a7487d0e689d9d987306e/vllm/tokenizers/deepseek_v41_encoding.py",
+      "note": "PR62199's pinned Python encoder corrects tool-result turn detection while render_message still finds the last user separately for each message. Source mechanism; the PR is not a merged or performance-qualified release."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/9b0ba8ae7846f9cc27c31ef2ab24f546f1244189/vllm/tokenizers/deepseek_v41_encoding.py",
+      "note": "PR62196's pinned alternative preserves the corrected turn boundary and computes last_user_idx in encode_messages, passing it to render_message with a fallback for direct callers. This supports the scoped invariant-hoisting mechanism, not a whole-model speedup."
+    },
+    {
+      "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/1bae0e1088993b9b82de08f59de5be5a34e42170/encoding/encoding.py",
+      "note": "Pinned official reference defines the tool-result turn semantics and prompt output. Reference agreement alone does not imply efficient rendering or full vLLM serving compatibility."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/9fa1ae80520169fc7481a163ca0426f8493eedc7/fsspec/implementations/memory.py",
+      "note": "Public source exposes explicit mkdir membership versus implied-directory info scans. Private retained native controls reproduce8 failures/2 passes and qualify the one-line repair in scoped Windows/Linux suites; its separate increasing-store diagnostic holds that implementation. No PR, official CI or end-to-end performance claim."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/9fa1ae80520169fc7481a163ca0426f8493eedc7/fsspec/spec.py",
+      "note": "Abstract makedirs documents an error for an existing target when exist_ok=False. This source contract, explicit-directory tests and issue673 support the oracle; it is not inferred solely from the proposed implementation."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/issues/2401",
+      "note": "Owner-published, read-back report of the implied-mkdir contract failure and measured cost of the naive scan repair. Native Windows/Linux controls are attributed to this investigation; no independently reviewed fix, merged PR, application performance or portable speedup is claimed."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/627c39b864a007cd5bb25a79865d9a139a2c3ed6/fsspec/implementations/memory.py",
+      "note": "Author PR2411 one-line isdir() repair. Exact-source full head memory suite passes175 on Windows and Linux; base fails16 new cases. Inherited info() still scans stored paths; the exact-head ABBA metadata diagnostic retains the cost concern. Source exports, not full wheel/backend CI."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/pull/2411#issuecomment-6541711184",
+      "note": "Independent native correctness feedback updated in place with the exact-head metadata diagnostic and unchanged script. Original issue ownership and older held local repair remain; no competing PR, prospective efficacy result or application slowdown claim."
+    }
+  ],
+  "status": "validated"
+}

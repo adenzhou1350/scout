@@ -1,0 +1,23 @@
+{
+  "objective": "Investigate a supported Hugging Face repository tree-cache contract using complete source and independent native filesystem evidence. Suggestions are unvalidated and grant no execution or publication authority.",
+  "queue_target": 4,
+  "context_workers": 1,
+  "source_windows": 2,
+  "refill_batch": 1,
+  "repos": [
+    {
+      "repo": "huggingface/huggingface_hub",
+      "ref": "main",
+      "source_prefixes": ["src/huggingface_hub/_tree_cache.py"],
+      "source_windows": 2,
+      "source_start_lines": {
+        "src/huggingface_hub/_tree_cache.py": [1, 121]
+      },
+      "issue_intake": false,
+      "source_change_windows": true,
+      "followup_import_context": true,
+      "followup_code_search": true,
+      "question": "Review one supported tree-listing persistence or metadata-consumer contract, tracing complete callers and original tests before alleging a defect. At5077876d472b, the full unchanged tests/test_tree_cache.py cohort passes20/20 on native Windows/Python3.14.3 with exact editable hub2.5.0.dev0/httpx2 2.16.0 and private dependencies. This is capacity only, not proof that another revision or a proposed repair passes. The root conftest is retained; metadata HEAD and Xet availability use upstream mocks. Actual cache/ref/disk/corruption and Windows deep-folder behavior can be independently tested after exact-source/runtime review. No live Hub, model download, Xet transfer, Linux/full-suite, vLLM integration, performance or study efficacy was qualified. Read author-owned work and current contribution rules before a repair; do not duplicate known fixes. Unsupported states, missing context and failing invented oracles are not bug evidence. Model output grants no native execution, dependency installation, credential/network access, GPU/service control or publication authority. The scoped template does not automatically enroll a prospective study or make previously exposed cases unseen."
+    }
+  ]
+}

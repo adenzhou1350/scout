@@ -1,0 +1,14 @@
+{
+  "id": "vllm-wna16-interleave-zero-point-admission",
+  "title": "Resolve the interleaved expert backend before alleging missing WNA16 zero-point permutation",
+  "applies_when": "A compressed-tensors WNA16 MoE investigation sees swigluoai_w13_interleave_perm reorder w13 weights/scales/bias but not zero points, and proposes an asymmetric checkpoint failure without establishing the selected expert class.",
+  "lesson": "At f9db1756, swigluoai_w13_interleave_perm returns None unless the actual experts class requests requires_interleaved_w13 and the activation is SWIGLUOAI. The inspected ZentorchExpertsInt4 class enables that trait. CompressedTensorsWNA16MoEMethod.__init__ passes may_have_zp=not self.symmetric to select_wna16_moe_backend. Its compatibility check rejects ZEN_CPU when may_have_zp is true; explicit backend selection raises and automatic selection skips before returning that class. Thus the observed Zen interleave route does not establish an admitted asymmetric zero-point failure. Read the caller, trait owner and both selection paths before constructing an artificial layer or spending GPU time. The retained model lead and malformed followup were not rewritten.",
+  "avoid_when": "Source-only admission counterexample for the inspected Zen route, not native kernel correctness or an exhaustive no-bug verdict for all WNA16 implementations. Reopen for an actual admitted expert class requiring interleave together with asymmetric zero points, a changed trait/selector, or a supported caller bypassing this validation. Existing MoeWNA16 qzero tests alone do not establish the compressed-tensors + SWIGLUOAI combination.",
+  "status": "counterexample",
+  "evidence": [
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe_wna16.py#L99-L109", "note": "Actual CT constructor passes asymmetric zero-point eligibility to the backend selector; this source read is not a model execution."},
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/fused_moe/experts/cpu_moe.py#L68-L86", "note": "Permutation requires both an explicit expert trait and SWIGLUOAI; the generic activation name alone does not enable it."},
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/fused_moe/experts/zentorch_moe.py#L30-L35", "note": "The inspected ZentorchExpertsInt4 class owns the interleaved-w13 requirement."},
+    {"url": "https://github.com/vllm-project/vllm/blob/f9db1756e9e6809b209bb906c950ac577fdef90f/vllm/model_executor/layers/fused_moe/oracle/int_wna16.py#L173-L177", "note": "ZEN_CPU compatibility explicitly rejects zero points; selection at lines 317-357 checks this for both explicit and automatic backends."}
+  ]
+}

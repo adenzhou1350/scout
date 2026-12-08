@@ -1,0 +1,66 @@
+{
+  "id": "inherited-contribution-policy-before-intake",
+  "title": "Check inherited contribution policy before research intake",
+  "applies_when": "Adding a repository to a contribution scout: rules may live outside CONTRIBUTING, AI/human-review rules depend on contributor status, or a technically valid fix may not be publishable.",
+  "lesson": "Check eligibility before expensive discovery and publication. GitHub can inherit the owner's .github rules, absent from the target clone: resolve the public html_url, pin and read them and linked guides/README rules. Pyee requires bot-emoji commit/changelog prefixes and reviewer disclosure, not a ban. Pallets' observed guide rejects AI-generated PRs/issues regardless of quality, including cleaning up or reusing them; do not assume an older trusted-contributor exception. Separate correctness, eligibility and interaction permission. Metadata exposes archived/disabled state and PR creation policy: has_pull_requests=true does not override collaborators_only. Public forks are not upstream PRs; interaction limits and per-user quotas also apply. Community profiles miss workflow-based guards: review observed workflow paths and their pinned actions, without executing them. A guard may use cross-repository activity or agent-prefixed branches; check exemptions and maintainer intent, never disguise provenance to evade it. Preserve private evidence, respect existing authors and redirect effort rather than bypass restrictions.",
+  "avoid_when": "Missing documents/settings or failed reads are not permission. A minimal reproduction may not satisfy a demand for actual affected production code; never manufacture that witness. Standalone exploratory packets do not automatically inherit the repository question: retain it alongside the specific task, but do not retrofit frozen experiment arms. Timestamped settings and a permissive all value do not establish eligibility, available quota or written-policy compliance. A previous denial warrants investigation, not a permanent universal ban. Policies/limits change; do not transfer organization rules elsewhere, classify eligibility from keywords, or equate disclosure/human-review requirements with research bans. Internal tests and generic publish approval do not provide genuine human authorship. PR restrictions and bug-report eligibility are separate; inspect the actual issue policy. This lesson establishes no PR-yield or cost improvement.",
+  "evidence": [
+    {
+      "url": "https://github.com/dask/partd/blob/e832b655606342dc742ec1c564b07abf1ad58383/CONTRIBUTING.md",
+      "note": "Delegates contribution rules to Dask's linked development document; this two-line local guide is incomplete."
+    },
+    {
+      "url": "https://docs.dask.org/en/latest/develop.html#automated-contributions-and-ai-policy",
+      "note": "Observed 2026-10-18: AI assistance is allowed, but community speech and final PR prose require human-authored wording and personal review. An agent may open only a clearly labelled unsupervised Draft; generic publish approval is not that authorship. This is not a blanket research ban. Good-first-issue work is separately reserved for human learners. Recheck live rules before external action."
+    },
+    {
+      "url": "https://github.com/jfhbrook/pyee/blob/3116911e09cadcc1e0c85631fbab8aebefc1b772/DEVELOPMENT.md",
+      "note": "The pinned project guide requires bot-emoji prefixes and AI disclosure. Community-profile documents alone are not a complete guide index; explicit selection still needs review, not automatic permission."
+    },
+    {
+      "url": "https://github.com/aio-libs/.github/blob/df5def2d78949a4ff7150de6fbd5aa27eb45b090/CONTRIBUTING.md",
+      "note": "The effective organization guide permits AI-assisted code but requires actual human review and forbids LLM-authored community speech, explicitly including PR descriptions and changelogs except translation/grammar. A passing privately tested repair still needs genuine human review and wording; a generic publish approval is not authorship. This guide is inherited even when the target clone has no CONTRIBUTING file."
+    },
+    {
+      "url": "https://github.com/tkem/cachetools/blob/912a8b4240450700c05b9ceab0860a794393e4fa/.github/PULL_REQUEST_TEMPLATE.md",
+      "note": "This pinned template requires an open issue for nontrivial PRs and tox validation; a raw unittest run is not the requested complete contribution check. Read the actual test recipe before preparing a publication-ready change."
+    },
+    {
+      "url": "https://github.com/tkem/cachetools/blob/912a8b4240450700c05b9ceab0860a794393e4fa/.github/copilot-instructions.md",
+      "note": "This agent guide carries useful contribution/test rules but also stale implementation claims: it says Python>=3.10 and deprecated cache=None/classmethod paths, while the same revision's pyproject requires >=3.11 and docs describe their removal. Separate workflow requirements from factual architecture summaries; verify the latter against current source and configuration."
+    },
+    {
+      "url": "https://github.com/more-itertools/more-itertools/blob/4aeb4338ae1407d8da9723e86da99efeb446f719/README.rst#development",
+      "note": "This revision puts contribution rules in the README: generally open an issue before a PR, and assistant-found bug reports must show actual affected production code; sanitized examples are permitted but contrived ones are not. This is not a blanket AI ban or evidence that a synthetic reproduction is false."
+    },
+    {
+      "url": "https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file",
+      "note": "GitHub documents default community files in the owner's .github repository, their location precedence and why inherited files are not present in individual clones."
+    },
+    {
+      "url": "https://github.com/pallets/.github/blob/06702680f531ba49dc901b584479048ab55724f1/CONTRIBUTING.md#ai-generated-contributions",
+      "note": "Observed 2026-10-18 at Werkzeug intake: inherited rules reject AI-generated PRs/issues regardless of quality, including reopening, cleanup or reuse. Supersedes the earlier trusted-contributor interpretation. Intake stopped before model/setup/tests. Recheck current linked rules; no cross-organization or measured cost-saving claim."
+    },
+    {
+      "url": "https://docs.github.com/en/communities/moderating-comments-and-conversations/limiting-interactions-in-your-repository",
+      "note": "GitHub documents temporary interaction restrictions, including collaborator-only participation that can prevent creating PRs independently of a project's written contribution guide."
+    },
+    {
+      "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/disabling-pull-requests",
+      "note": "GitHub separately supports disabling PRs and restricting their creation to collaborators; enabled features and written contribution guides are not a complete access decision."
+    },
+    {
+      "url": "https://github.com/scrapy/w3lib/blob/9ded4ea3137a6db9dc04e32d3186f61007f3cb4d/.github/workflows/close-unattended-prs.yml",
+      "note": "Observed 2026-10-19: an opened-PR and scheduled workflow invokes a pinned unattended-pr guard with trusted-user/organization exemptions. Community-profile documents alone miss this rule."
+    },
+    {
+      "url": "https://github.com/scrapy/unattended-pr-guard/blob/2ea7eff575dd0912d03cf3e3ae7acf65052c6445/README.md",
+      "note": "The configured action documents cross-repository activity, comment style and agent-prefixed branches as closure signals, plus exemptions and maintainer overrides. Delivery risk is not code quality or a universal ban; no account verdict, accuracy or cost benefit is established. Do not rename or conceal AI provenance to evade the rule."
+    },
+    {
+      "url": "https://github.com/MoonshotAI/kimi-code/blob/f28c51c01f025bba9f0d0f58f6309e7517a8cd02/CONTRIBUTING.md",
+      "note": "This revision requires a maintainer's /approve on a linked bug issue before an external fix PR and declines external feature PRs. It permits discussing reports first. Passing native tests, a personal fork or open PR creation settings are not that approval; choose the issue channel before preparing a publication-ready patch. Recheck the live rule before transfer."
+    }
+  ],
+  "status": "validated"
+}

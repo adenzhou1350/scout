@@ -1,0 +1,38 @@
+{
+  "id": "bf16-monolithic-input-weighting-is-not-the-modular-fix",
+  "title": "Trace monolithic BF16 weighting before reusing a modular repair",
+  "applies_when": "A vLLM BF16 FlashInfer TRTLLM investigation involves apply_router_weight_on_input, Llama4, or choosing between monolithic and routed expert interfaces.",
+  "lesson": "Trace the selected interface: MLP(gate * input) generally differs from gate * MLP(input). PR63700 fixes modular BF16 double weighting, not monolithic selection. On exact b8c04dd, PR63700 alone still selects monolithic and fails the real-LLM oracle (relative L2 0.17974 > 0.05); the caller-flag/admission/NoDP follow-on selects modular and passes with identical weights/config. Exact-b8 kernel/model, default PIECEWISE/eager consistency and TP2 with EP off/on checks exist; reuse their scopes. This is already owned: reviewed fork head abc2ee3538c is a dependency-bound follow-on, not a separate upstream PR. Detailed results, source/weight hashes and failures: docs/reproductions/bf16-router-weight-admission/llama4-model-20261101/README.md.",
+  "avoid_when": "Small untrained numerical oracles are not trained accuracy or performance. TP/EP coverage is DP1/SP1/no all2all; AG/RS, DeepEP HT and EPLB remain excluded. Default PIECEWISE is not FULL support. FP8 differs: Llama4 is rejected for block/MXFP8 monolithic, but per-tensor accepts it and forwards input weighting; do not bypass that guard to create a failure or copy a BF16-wide exclusion. Check actual output, not predicates/loading alone. Historical JIT failures/costs stay in the record. No prospective savings or policy efficacy proven. Human review covers the frozen six-file patch only; dependency integration and final checks still precede publication. New changed lines require review.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/e0d00e4b8eb0c89ec30921d0695cfdd409e9c211/vllm/model_executor/layers/fused_moe/experts/trtllm_bf16_moe.py",
+      "note": "Original BF16 source only; historical native model results and preparation failures are retained in the case README."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/e0d00e4b8eb0c89ec30921d0695cfdd409e9c211/vllm/model_executor/layers/fused_moe/config.py",
+      "note": "Caller-weighting capability must be represented at admission, not inferred from the model name."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/e0d00e4b8eb0c89ec30921d0695cfdd409e9c211/vllm/model_executor/layers/fused_moe/layer.py",
+      "note": "Factory receives the actual input-weight flag; a working routed path must remain available."
+    },
+    {
+      "url": "https://huggingface.co/ngxson/TEST-Tiny-Llama4/tree/24071fa7c15a663c545dff8fdfc58b500db05be9",
+      "note": "Untrained public fixture. Exact weights and the explicit config compatibility derivation are recorded in the case README."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/b8c04dd3b455affd8d91f0ab436b815491c9af38/vllm/model_executor/layers/fused_moe/experts/trtllm_bf16_moe.py",
+      "note": "Exact source only. Private current-main, PR-only and TP/EP comparisons are recorded separately in the case README."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/b8c04dd3b455affd8d91f0ab436b815491c9af38/vllm/model_executor/layers/fused_moe/config.py",
+      "note": "Private default-false caller flag plus admission/NoDP follow-on; output-weight callers remain controls."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/b8c04dd3b455affd8d91f0ab436b815491c9af38/vllm/model_executor/layers/fused_moe/experts/trtllm_fp8_moe.py",
+      "note": "CPU-only real router/predicate check: block/MXFP8 reject Llama4; per-tensor accepts it. Not full FP8 numerical qualification."
+    }
+  ],
+  "status": "counterexample"
+}

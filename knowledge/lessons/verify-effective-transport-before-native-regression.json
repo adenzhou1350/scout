@@ -1,0 +1,34 @@
+{
+  "id": "verify-effective-transport-before-native-regression",
+  "title": "Verify the effective transport before interpreting a native regression",
+  "applies_when": "A native wrapper regression declares TCP or host memory but fails during registration or setup on CI hardware with discovered accelerators or RDMA interfaces.",
+  "lesson": "Check the runtime's selected transport, not just the test's protocol argument. Mooncake PR4019 at e1f875659b4be2f5eb52a7dffd7721c046b0e594 initializes its GIL regression with protocol=tcp, but its wheel job auto-discovers mana_0, selects RDMA and returns -202 after Cannot allocate memory during batch registration. That precondition fails before the final GIL assertions. At the exact source, MC_FORCE_TCP selects the supported TCP-only initialization path before auto-discovery. A scoped test setting can preserve the intended host-memory contract without disabling the registration/GIL assertions; it requires human review and a fresh native rerun. Preserve and restore any caller environment rather than changing a shared host or global service setting. Check the matching binary's loader dependencies before preparing a source overlay: the downloaded exact-head cp312 wheel's engine.so needs CUDA12, verbs/NUMA and the bundled etcd wrapper, which the observed CPU sandbox does not provide as a complete closure. After explicit review, test-only commit84a7d1ea passed the unchanged registration/GIL assertions on Linux/Python3.12 with the e1f87565 cp312 CI wheel. Native logs confirm TCP-only selection; MC_FORCE_TCP and the thread switch interval were restored. The actual host supplied verbs/NUMA/mlx5; a private CUDA12 runtime plus the original wheel libraries completed linking without driver/system changes.",
+  "avoid_when": "The original CI log remains a transport-selection counterexample, not proof of a new GIL regression. Do not infer the precise RDMA resource limit from Cannot allocate memory, silently switch a genuine RDMA test to TCP, skip a failing assertion, install hardware drivers, relax isolation, or claim current-head/full-suite success from historical non-CUDA results. A valid artifact digest does not establish ABI compatibility or make its native dependency closure fit the execution environment. The later targeted CPU/TCP pass does not qualify RDMA, GPU, full Store or fresh CI; there is no performance, Scout-yield, token-saving or paper-efficacy result.",
+  "evidence": [
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/e1f875659b4be2f5eb52a7dffd7721c046b0e594/mooncake-wheel/tests/test_transfer_engine_gil.py",
+      "note": "The test requests TCP and checks successful batch registration before its final register/unregister GIL assertions. Its old local native passes do not qualify the refreshed head."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/e1f875659b4be2f5eb52a7dffd7721c046b0e594/mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "note": "initializeExt constructs an auto-discovering TransferEngine for the ordinary TCP argument; the argument alone does not fix the actual transport on an HCA-equipped host."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/e1f875659b4be2f5eb52a7dffd7721c046b0e594/mooncake-transfer-engine/src/transfer_engine_impl.cpp",
+      "note": "The supported MC_FORCE_TCP branch installs TCP and returns before the later topology/transport discovery. This is static reachability evidence, not execution of a revised regression."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/pull/4019#issuecomment-6493708613",
+      "note": "Owner follow-up links the exact failed wheel job and separates the RDMA registration failure from the already documented unrelated CTest compilation failure. The artifact and CPU-link preparation limitations remain explicit."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/blob/84a7d1eaaf359e75fb13c8bc90f9110195c0ad35/mooncake-wheel/tests/test_transfer_engine_gil.py",
+      "note": "Human-reviewed scoped environment decorator; unchanged assertions pass with the exact prior-head CI native wheel. Production native code is unchanged."
+    },
+    {
+      "url": "https://github.com/kvcache-ai/Mooncake/pull/4019#issuecomment-6503024180",
+      "note": "Published scoped native CPU/TCP and file-level pre-commit follow-up; no RDMA/GPU/full-CI claim."
+    }
+  ],
+  "status": "counterexample"
+}

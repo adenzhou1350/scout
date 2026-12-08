@@ -1,0 +1,54 @@
+{
+  "id": "ci-admission-cascade-before-code-debugging",
+  "title": "Trace CI admission cascades before debugging target code",
+  "applies_when": "A hosted PR check is red or skipped, but a target test/lint/build may not have started because of admission, an earlier stage or the job budget.",
+  "lesson": "Read the first failing stage's annotations and actual command output at the PR head before buying an environment rebuild, changing code or requesting a rerun. Distinguish an authorization/admission refusal from an assertion, compiler or formatter failure. Trace downstream checks back to that cause: a documentation job can exit before creating its environment because it gates on a failed pre-run-check. Preserve the raw red state and exact commit, but route the authorization wait to the maintainer rather than labeling the candidate a test failure or claiming CI passed. Reuse upstream_review_state's MAINTAINER_AUTHORIZATION classification when supported by the inspected evidence. Read the current repository's rules before any label/review request; do not bypass a guard, forge trusted status, or ask a human to proxy an agent-forbidden request. Check-runs and commit statuses are separate API surfaces: paginate both before an overall CI claim. A successful first page or no failed Actions check does not excuse a failed external status. Read the terminal log and target command position: a job deadline before the new test is missing coverage, not an observed target assertion failure. A configured automatic-shard flag is not proof that the emitted job was split. Do not repeatedly retry the same exhausted job without addressing its execution boundary. If a collection command names a missing directory, compare the executed checkout tree with the workflow's source revision before inventing a placeholder test or declaring a code regression. AITER5938's old PR tree lacked the tests directory required by the newer workflow; merging current main supplied the real upstream tests while preserving the scoped repair. When head checks are missing, also inspect exact-head Actions workflow admission: action_required runs can have no target check-run at all. A successful shadow self-review only establishes its observed metadata checks, not native CI, human acceptance or merge readiness. When the generator changes, distinguish retrying an emitted job from regenerating its pipeline. A correct offline shard plan is not evidence that the hosted job used it.",
+  "avoid_when": "The same run can contain an independent code failure: do not excuse all red checks from one gate annotation, infer all logs from a status title, or treat skipped checks as green tests. Unknown mergeability and missing/truncated logs remain unknown. A Ready PR is not proof of passing local qualification, hosted CI, maintainer review or merge acceptance. Labels, thresholds and project policy change; the observed vLLM rule is not a universal contribution ban or an authorization to rerun. This scoped diagnosis establishes no discovery, PR-conversion or measured cost benefit.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/actions/runs/39208892409/job/117917640640",
+      "note": "At PR62399 head2cfb963, the public failed job annotation requires a qualifying label or four merged PRs and reports one. It explicitly forbids an AI agent from requesting the label. Observed2026-10-20; this is an admission failure, not a target test assertion or a guarantee about current/future author eligibility."
+    },
+    {
+      "url": "https://app.readthedocs.org/projects/vllm/builds/35233580/",
+      "note": "This same-head failed build's public command output stops at docs/pre_run_check.sh after observing failed pre-commit/pre-run-check. No environment creation, documentation dependency installation or MkDocs command ran. The generic build-failed notice alone did not explain that dependency."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/2cfb96373aa0716efbac30d0a8e87833237f2138/docs/pre_run_check.sh",
+      "note": "Pinned source gates external PR documentation builds on head-specific pre-run-check conclusions and exits1 for failure/cancel/timeout. Other paths can skip, bypass via a maintainer-owned label, or proceed when no check/API data is available; inspect the actual run rather than generalizing a gate from this script alone."
+    },
+    {
+      "url": "https://buildkite.com/vllm/ci/builds/97619/list?jid=01a17d8a-26b4-4516-be17-1304e039637c&tab=output",
+      "note": "PR63700 heada643f5c: B200 automatic retry timed out at command17/31; first attempt stopped during20/31. Both explicitly report job timeout and neither reaches the new BF16 suite at30/31. This does not qualify the missing test, identify why earlier tests are slow or establish no independent defect."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/a643f5cc96c939d22322f3041f170e7ad7be192e/.buildkite/test_areas/kernels.yaml",
+      "note": "The B200 job declares automatic_shard:true and timeout30, but both observed emitted jobs contain all31 commands. Paginated142 commit statuses expose its failure although the default30 page contained successes and check-runs had no failed conclusion. Preserve the API/log distinction; do not infer a full CI pass."
+    },
+    {
+      "url": "https://github.com/ROCm/aiter/actions/runs/40628759677/job/123375695119",
+      "note": "AITER5938 headc58aafc: the MI35X shard fails at Focused regression tests because python3 -m pytest -q tests cannot find tests. The old PR Git tree has no such directory. This is collection exit4, not a kernel or clone-test assertion. Earlier successful shards do not supply the missing coverage. Merging main preserves the production function AST and existing three CPU regressions; it still needs a fresh hosted run."
+    },
+    {
+      "url": "https://github.com/ROCm/aiter/blob/89e00fdfe61e442a559132a3b78811bf2528b19a/.github/workflows/aiter-test.yaml",
+      "note": "The pinned current workflow invokes pytest on root tests in its focused step. That same main tree supplies six actual tests files, unlike old PR5938 headc58aafc. After syncing, the net PR remains two files; no placeholder directory or new workflow bypass was added. Windows CPU3/3 and pinned lint pass, not full ROCm/module-import qualification."
+    },
+    {
+      "url": "https://github.com/ROCm/aiter/pull/5938#issuecomment-6495126981",
+      "note": "At54d168765 on2026-10-29 the sticky self-review accepts the current-SHA answers but explicitly says not ready for human review because required CI is missing. Exact-head workflow reads show nine action_required runs; successful evaluate check-runs and an empty commit-status list do not prove the checks ran. No rerun/approval request or authorization bypass was performed. This is admission/metadata evidence, not patch correctness or measured Scout efficiency."
+    },
+    {
+      "url": "https://github.com/vllm-project/ci-infra/blob/5f161cc797f5e5e82a565fc89f7601e45c0666ff/buildkite/pipeline_generator/runtime_shard.py",
+      "note": "Actual offline planner with PR63700 YAML and captured main98400 timings: three shards, 851-854s tests plus69.6s setup; untimed BF16 file has a28.2s fallback estimate. Original/reordered commands retain all discovered files. Not emitted CI, a timing measurement for that new test or a completed rerun."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/a643f5cc96c939d22322f3041f170e7ad7be192e/.github/workflows/scripts/run_ci_command.py",
+      "note": "handle_retry_failed retries old failed jobs when a build exists on the same head; only its no-current-head path creates a fresh filtered build. Inspect current command semantics and policy; an infrastructure fix alone does not replace an already-emitted job."
+    },
+    {
+      "url": "https://buildkite.com/vllm/ci/builds/98552#01a18b07-2274-408c-a0e9-649a3203bf3d",
+      "note": "PR63700@4a0107f: all three B200 shards passed; shard1 ran all 10 BF16 cases. Later main-sync e946ea3 preserves scoped code/test/docs bytes but has separate build98577 pending. Do not transfer old green statuses to the new head."
+    }
+  ],
+  "status": "validated"
+}

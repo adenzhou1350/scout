@@ -1,0 +1,22 @@
+{
+  "id": "humming-step-routed-shared-clamp",
+  "title": "Trace Humming SwiGLU clamp to the routed or shared expert",
+  "applies_when": "The vLLM Humming activation emitter hard-codes 7 for SWIGLUSTEP, while the generic activation config or a Step checkpoint exposes another clamp.",
+  "lesson": "Read the routed caller before spending a native run. Step3p5 FusedMoEBlock selects SILU for absent/zero limits and admits only 7 for routed SWIGLUSTEP. Pinned Step-3.5-Flash and FP8 configs route layers 43 and 44 to SWIGLUSTEP with 7. Their clamp 16 belongs to the shared Step3p5MLP at layer 44, which invokes its own SwigluStepAndMul between projections. Use the actual model constructor and config as the next evidence when a generic CPU activation test is the only companion.",
+  "avoid_when": "Reopen for a supported routed producer of a non-seven clamp or a concrete shared path through this emitter. The CPU constructor-slice check and the earlier scalar CUDA expression test leave fused Humming execution, model accuracy and performance unmeasured.",
+  "status": "counterexample",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/bec08b70193cef26c1b9a6bd39c44bf7f4e031e6/vllm/model_executor/layers/quantization/utils/humming/activation.py#L72-L80",
+      "note": "The retained emitter blob 87b53ca9 also matches the later main head and the scalar B300 witness. The fixed clamp applies to its routed SWIGLUSTEP expression."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/209af43cc4ff6e7434ee4328eb3da14ccc4e5edd/vllm/model_executor/models/step3p5.py",
+      "note": "Pinned CPU slices distinguish 42 routed layers per config from the independent shared path. Both injected non-seven routed clamps reject before factory construction."
+    },
+    {
+      "url": "https://huggingface.co/stepfun-ai/Step-3.5-Flash-FP8/blob/ceff1f18aed875915d24130d72d54a065edd1f25/config.json",
+      "note": "Official FP8 config distinguishes routed limits 7 from shared limit 16."
+    }
+  ]
+}

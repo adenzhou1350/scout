@@ -1,0 +1,30 @@
+{
+  "id": "drain-quiescence-versus-job-settlement",
+  "title": "Check accepted-job settlement separately from transport quiescence",
+  "applies_when": "A cache reset or drain checks only session in-flight/pending work, while accepted jobs may wait in an unbound queue or for a peer's future demand.",
+  "lesson": "Read the actual drain contract and track every accepted job to a terminal result. A transport with no current I/O can still own parked jobs and primary-memory references. In independent CPU corroboration of vLLM63948 at peer PR61667 head4fd16ddb/tree314a38c, all seven original TestDrainJobs cases passed, but a parked store produced no completion after drain; the real tier manager reset asserted on outstanding jobs both before and after explicit request finalization. The four-case added probe had one empty-drain control pass and three assertion failures, no errors/skips. See docs/reproductions/p2p-parked-store-drain for the exact executed probe, retained report failure and scope. This is reporter-owned work, not our new defect or competing repair. A passing existing suite and a changed nearby reset ordering do not by themselves prove coverage of demand-waiting producer stores.",
+  "avoid_when": "Do not cancel a mid-flight transfer or recycle possible remote-WRITE targets solely to empty a job table. The inspected base contract allows queued cancellation only with a failure result and requires in-flight memory safety. Other protocols may promise different drain semantics. This evidence is CPU manager/helper behavior on exact peer Python/tests with unchanged0f6b native/generated wheel inputs and Torch2.14; CUDA stayed uninitialized. Bound-but-unfetched stores, actual NIXL/RDMA transfers, model outputs, corruption, complete CI and a repair were not qualified. The initial external-root probe produced empty JUnit classnames and remains aggregate-INCONCLUSIVE; later project-path evidence is separate. Recheck issue ownership, current source and maintainer design decisions before changing code. Source-tree hashes and commit hashes are distinct. Retrieval/native case counts do not establish model consumption, PR yield or total-cost savings.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63948",
+      "note": "Original reporter owns the parked/unfetched producer-store report and proposed approach. Our independent scope covers parked stores only; do not absorb the reporter's untested transport/corruption claims."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/4fd16ddb155fd0f7e676dece9abd6aa9209b2b1a/vllm/v1/kv_offload/tiering/base.py",
+      "note": "Exact drain contract: every submitted job's terminal result, queued-cancellation reporting, no abort of mid-flight I/O and unsafe-transfer signaling."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/4fd16ddb155fd0f7e676dece9abd6aa9209b2b1a/vllm/v1/kv_offload/tiering/p2p/manager.py",
+      "note": "Exact peer manager's session-pending drain loop, parked-store routing and shutdown settlement. Our added CPU probe imported this complete module, not an extracted surrogate."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/61667",
+      "note": "Related consumer-quarantine and request-finalization work by jiuyueQ. Independent original drain tests pass7/7 at the cited head; this is not whole-PR or latest-head qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63948#issuecomment-6437449224",
+      "note": "Our scoped independent CPU feedback: original drain class7/7, empty control pass, parked completion failure and active/finished real-manager reset assertions. Native/generated wheel and no-NIXL/RDMA boundaries are explicit."
+    }
+  ],
+  "status": "validated"
+}

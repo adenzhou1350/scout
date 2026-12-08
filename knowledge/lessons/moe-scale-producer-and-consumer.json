@@ -1,0 +1,30 @@
+{
+  "id": "moe-scale-producer-and-consumer",
+  "title": "Verify MoE scale dimensions at allocation and at the consuming branch",
+  "applies_when": "vLLM online INT8 quantization compares num_experts with local_num_experts, or batched Triton MoE normalizes an expert weight scale from [E] to [E,1,1].",
+  "lesson": "Trace the value passed by the constructor before interpreting the attribute name. At f460a5ed, RoutedExperts passes num_local_experts as create_weights(num_experts=...), so the online base allocates and stores a local expert count for the initial INT8 path. For batched Triton, follow the stride through its actual load. The K-scale stride is used only for blockwise W8A8 with positive group_k and group_n. The per-tensor FP8 regression covers both shapes without block grouping.",
+  "avoid_when": "Do not extrapolate initial construction to reconfiguration or infer that all scale layouts are supported. Reopen for a supported producer of rank-one blockwise weight scales or a concrete mismatch after reconfiguration. The upstream per-tensor test is cited as source coverage and was not rerun in this review.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f460a5ed01599c549f24751bdf6ee8026c590f14/vllm/model_executor/layers/fused_moe/routed_experts.py#L220-L231",
+      "note": "The constructor passes the local count as num_experts."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f460a5ed01599c549f24751bdf6ee8026c590f14/vllm/model_executor/layers/quantization/online/moe_base.py#L33-L92",
+      "note": "Online weights and layer metadata use the passed count."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f460a5ed01599c549f24751bdf6ee8026c590f14/vllm/model_executor/layers/quantization/online/int8.py#L70-L105",
+      "note": "Scale allocation and the local quantization loop agree on initial construction."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f460a5ed01599c549f24751bdf6ee8026c590f14/vllm/model_executor/layers/fused_moe/experts/fused_batched_moe.py#L160-L176",
+      "note": "The actual K-stride load is inside the blockwise W8A8 branch."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f460a5ed01599c549f24751bdf6ee8026c590f14/tests/kernels/moe/test_batched_moe.py#L258-L310",
+      "note": "Existing per-tensor FP8 coverage includes both forms with no block shape."
+    }
+  ],
+  "status": "counterexample"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "compiled-producer-output-lifetime",
+  "title": "Test compiled producer outputs through their real compiled consumer",
+  "applies_when": "A Torch reduce-overhead helper returns tensors or a structured GPU object that another compiled function consumes later; a metadata-only smoke passes while attention or model execution reports overwritten CUDA Graph outputs.",
+  "lesson": "Treat output lifetime as part of a compiled callable contract: keep real current-step outputs alive and pass them through the real compiled consumer, not just construction/shape checks or cloned surrogates. For vLLM63945, real FlexAttentionMetadata full/full and sliding/full pairs failed2/2 with overwritten-CUDAGraph-output errors; removing the reporter-identified reduce-overhead mask mode passed2/2 unchanged component cases. A remaining head512 B300 fault reproduced without any vLLM import in pure Torch, in contiguous and model-packed layouts. Search matching upstream compiler reports before rebuilding unrelated native libraries: pytorch200348/triton10309 describe the SM10x large-head block fault; the inspected Torch2.14 runtime lacked the small-block heuristic found in current main. A paired, exactly solvable opaque zero-Q/K and two-segment-V fixture failed at blocks64 and passed at32 with zero tolerance. Combining the mask repair with scoped small blocks passed two-prompt real EmbeddingGemma2 default-compilation and eager comparisons on B300:24 Flex layers versus24 Triton reference layers,768-dimensional finite outputs, minimum cosines above0.99997 under the existing1e-2 criterion. Executed witnesses and limitations are retained in docs/reproductions/vllm-flex-mask-lifetime. These are scoped correctness observations and reuse of known repairs, not a new algorithm or performance claim. The final three-prompt project test reproduced the baseline overwritten-output failure, then passed the combined EmbeddingGemma2/default-compilation case and legacy BGE/eager control with no skips. A later f81 current-Python experiment held the peer mask repair common: adding only the scoped tile cap passed the original three-prompt EmbeddingGemma2 graph comparison (24 Flex/24 Triton layers) and BGE eager regression (12 Flex/12 FlashAttention layers), two executed project cases without skips.",
+  "avoid_when": "Do not infer a unique second-KV-group cause, all inputs, other Torch/Triton versions, or cross-hardware correctness. Retain the failed one-mode-only model runs. The original strict random BF16 checks still failed at0.004 on17/524288 head256 elements and8/1048576 head512 elements after smaller blocks; the separate exact-value regression does not waive those numerical failures. Initial components used ffcabb dependencies with a target5d35-identical module; later model runs used full5d35 Python plus unchanged0f6b native/generated wheel files, not a target-native rebuild. Model evidence covers two prompts on B300/Torch2.14/Triton3.8, not MTEB or generic operator accuracy. The final expanded project test passed the combined candidate and legacy BGE control after reproducing the original source failure; its earlier92%-device memory-admission failure was not the source bug. The accepted same10% memory budget preserved all three test prompts and numerical criteria. Command wall times are not GPU seconds or a speedup measurement. Match architecture, head sizes, layout and software before transferring tile advice; do not disable graphs globally. Existing reporters supplied both repair directions. Recheck ownership, human review and contribution limits before publication. A knowledge commit/retrieval is not model consumption, fewer misses, measured cost reduction or PR conversion. As of2026-10-30 another contributor, maithilijoshi20, owns open PR63985 at92cedaf and implements the same safe mask-mode repair with broader encoder tests. Do not publish the prepared combined mask/tile patch as competing work. Preserve prior failures and separate the SM10x large-head compatibility candidate; historical combined-model passes do not qualify that isolated change or current main. See the ownership correction in docs/reproductions/vllm-flex-mask-lifetime/. The f81 mask-repaired baseline failed during model construction and again during sticky CUDA cleanup; preserve its INCONCLUSIVE parser verdict. The separate fresh candidate passes do not turn that terminated pair into an assertion-only A/B. These newer runs still reuse official0f6b native/generated files, not a current-native rebuild; human review/final CI/ownership gates remain.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63945",
+      "note": "Public reporter's actual embedding-model failure and proposed compilation-mode change. Their model and accuracy observations remain external; our independent two-case component A/B is separately retained."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/5d35ce3934a7804b298559d2d99eec33792e1eb9/vllm/v1/attention/backends/flex_attention.py",
+      "note": "Exact target compiler assignment, real metadata constructor/build_block_mask and compiled Flex consumer. Same target module bytes in the retained dependency package; real native baseline fails2/2, one-mode-change candidate passes2/2 with unchanged comparisons. No whole-model/CI/performance claim."
+    },
+    {
+      "url": "https://github.com/pytorch/pytorch/issues/200348",
+      "note": "Existing B300/sm103 large-head forward/backward report with block32 workaround. Author measurements are external; our pure-Torch forward fixtures independently reproduced blocks64 failure and exactly solvable blocks32 pass. No competing Torch PR."
+    },
+    {
+      "url": "https://github.com/pytorch/pytorch/blob/04706f24b875f894a906a8e650cc9a90639eec81/torch/_inductor/heuristics/template/triton.py",
+      "note": "Inspected current-main _flex_needs_small_blocks predicate and configuration pruning for SM10x with QK or V heads above256. The pinned installed Torch2.14 source lacked that helper; source policy is not a universal native qualification."
+    },
+    {
+      "url": "https://github.com/triton-lang/triton/issues/10309",
+      "note": "Underlying upstream issue linked by PyTorch configuration code/report. Do not present this known miscompile as a new algorithm or copy external performance results as ours."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/63985",
+      "note": "Fresh complete PR body, changed files, conversation, reviews and inline-comment readback at92cedaf confirms another author owns the same mask compilation fix. Reporter supports it. Its15 targeted cases and independent model evaluation are author-reported; no native rerun of that head by us."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/f81a414faed63b576768487236f98ea5e655fc57/vllm/v1/attention/backends/flex_attention.py",
+      "note": "Current Python base for the independent tile follow-on, with peer mask repair shared between packages. B300 exact released model/project comparisons passed2/2 after the separately retained baseline call+teardown CUDA failure. Native files remain official0f6b; no full CI/performance/PR-ready claim."
+    }
+  ],
+  "status": "validated"
+}

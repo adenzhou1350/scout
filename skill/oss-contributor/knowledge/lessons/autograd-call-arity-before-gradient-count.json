@@ -1,0 +1,26 @@
+{
+  "id": "autograd-call-arity-before-gradient-count",
+  "title": "Autograd gradient count follows actual apply arguments, not forward defaults",
+  "applies_when": "A torch.autograd.Function backward hypothesis counts the forward signature's optional arguments, especially a Float8Tensor SplitAlongDim path with squeeze=False.",
+  "lesson": "Inspect actual Function.apply call sites before declaring a gradient-count bug. An omitted Python default is not an additional autograd input. The PyTorch engine compares backward results against the arguments supplied to apply; it also discards extra trailing None results. TransformerEngine's multi-head-attention calls supply three arguments even though forward declares a fourth optional squeeze argument. Therefore the alleged unconditional four-versus-three failure does not follow for those callers. A small native Torch control can test this mechanism cheaply before building the operator environment.",
+  "avoid_when": "Explicitly passing False or True does add an input and may require another backward result. This observation must not reject all four-argument concerns. Trace requires_grad, the actual gradient subclass and squeezed shape before reproducing that path. A generic Torch control does not execute TransformerEngine, its Float8Tensor storage branch, attention kernels or numerical reference, and does not prove those paths correct.",
+  "evidence": [
+    {
+      "url": "https://github.com/pytorch/pytorch/blob/v2.11.0/torch/csrc/autograd/python_function.cpp",
+      "note": "The engine uses is_variable_input.size() as the expected result count, permits excess results only when all excess entries are None, and rejects remaining mismatches (lines 172-199). Public engine mechanism, not operator qualification."
+    },
+    {
+      "url": "https://github.com/NVIDIA/TransformerEngine/blob/14be43fb924af0431d99e3fcc9043574b3afbefd/transformer_engine/pytorch/attention/multi_head_attention.py#L1056-L1058",
+      "note": "The packed-QKV caller supplies only mixed_x_layer, split_dim and sections; the mixed-KV caller at lines 1122-1126 also supplies three inputs. Static counterevidence to counting an omitted squeeze default."
+    },
+    {
+      "url": "https://github.com/NVIDIA/TransformerEngine/blob/14be43fb924af0431d99e3fcc9043574b3afbefd/transformer_engine/pytorch/attention/dot_product_attention/utils.py#L3607",
+      "note": "combine_and_dequantize explicitly passes True as a fourth argument on a dequantized tensor. The other explicit sites in combine_and_quantize (3538/3559) split raw FP8 storage, not the Float8Tensor wrapper. These sites do not by themselves establish entry into Float8Tensor-gradient backward; check actual grad mode and gradient subclass. No blanket no-bug conclusion."
+    },
+    {
+      "url": "https://github.com/NVIDIA/TransformerEngine/blob/14be43fb924af0431d99e3fcc9043574b3afbefd/transformer_engine/pytorch/attention/dot_product_attention/backends.py#L293",
+      "note": "FP8EmulationFunc calls the helpers inside its custom forward/backward (313/321/352/360); the fused forward/backward implementations call them too. Caller location is source evidence only. Nested custom-autograd context, raw-storage dtype, dequantized tensor type and higher-order behavior must be resolved before a costly native build; none was executed in this audit."
+    }
+  ],
+  "status": "counterexample"
+}

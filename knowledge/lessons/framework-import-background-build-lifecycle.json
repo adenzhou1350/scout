@@ -1,0 +1,30 @@
+{
+  "id": "framework-import-background-build-lifecycle",
+  "title": "Attribute import-time native builds before accepting a clean CPU test exit",
+  "applies_when": "Native framework CPU/import tests pass assertions with CUDA hidden, but managed capture observes Python children after pytest exits; particularly vLLM warmup with Humming dependencies.",
+  "lesson": "Inspect bounded subprocess creation stacks and actual dependency source before changing worker settings or cleanup. Humming0.1.18 eagerly launches NVRTC-helper and launcher prebuilds at module import. In one exact peer warmup-module admission on Torch2.14/installed vLLM0f6b26191, three 16-pass runs still needed process-group cleanup; Inductor serial settings alone did not solve it. Adding child-local HUMMING_DISABLE_PARALLEL_BUILD=1 retained 16 passes and eliminated both build requests and residual group members. Keep strict cleanup, original inconclusive runs, actual binary/source identity and costs. Correct mistaken JUnit classname::name analysis on the same XML instead of rerunning unchanged tests. A separate B300SM103 direct DeepGEMM2.8.1 cold control passed numerical checks and created kernel.cubin plus .committed; count the installed committed-entry format, not only .so files.",
+  "avoid_when": "The Humming backend or its build/performance behavior is itself under test; do not globally disable it or assume this is the minimal/portable environment. CUDA hidden does not prohibit CPU native compilation. Neither assertion passes nor a cold control establish full peer source, real fused producer, warmup coverage, model/serving correctness, B200 behavior, CI or PR readiness. Sequential setup times are not cost-effectiveness evidence.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/humming/blob/bb9f595d3bcecb6c241536aa0795528ffbfb7410/humming/utils/nvrtc.py#L126-L140",
+      "note": "Exact public v0.1.18 bytes match the installed file (SHA25680b5a743...). The import-time background function returns early under HUMMING_DISABLE_PARALLEL_BUILD=1; this source anchor is not a public execution receipt."
+    },
+    {
+      "url": "https://github.com/vllm-project/humming/blob/bb9f595d3bcecb6c241536aa0795528ffbfb7410/humming/ops/utils.py#L248-L262",
+      "note": "Second matching import-time launcher prebuild and supported early return. Source/count attribution was observed in bounded creation stacks; no raw child argv/environment was retained."
+    },
+    {
+      "url": "https://github.com/vllm-project/humming/blob/bb9f595d3bcecb6c241536aa0795528ffbfb7410/humming/utils/jit.py#L57-L60",
+      "note": "Uses a daemon wait thread. A parent exit can precede native helper completion; do not whitelist the resulting children. This does not assert an upstream bug."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/8c8e73f40eac146bc81529a1518b58fdba490c36/vllm/model_executor/warmup/deep_gemm_warmup.py",
+      "note": "The exact peer module used for the selected CPU admission. Private observations, errors and scope limits are retained in docs/references/deepgemm_einsum_owner_source_audit_20261101.md; whole peer/GPU warmup remains unqualified."
+    },
+    {
+      "url": "https://github.com/deepseek-ai/DeepJIT/blob/3732a3b9a0a2e5126396908a362ba5abdf043b2f/include/deep_jit/cache/disk.hpp",
+      "note": "The source defines atomic committed cache entries. A separate fresh-cache positive control observed this format on the installed native library; a marker count alone is not numerical or coverage proof."
+    }
+  ],
+  "status": "validated"
+}

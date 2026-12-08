@@ -1,0 +1,80 @@
+<?xml version='1.0' encoding='utf-8'?>
+<doctest binary="basictest" version="2.4.12">
+  <Options order_by="file" rand_seed="0" first="0" last="4294967295" abort_after="0" subcase_filter_levels="2147483647" case_sensitive="false" no_throw="false" no_skip="false" />
+  <TestSuite>
+    <TestCase name="system_info" filename="basictest.cpp" line="90">
+      <OverallResultsAsserts successes="0" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="double.rounds_to_nearest" filename="basictest.cpp" line="134">
+      <OverallResultsAsserts successes="8" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="double.parse_zero" filename="basictest.cpp" line="166">
+      <OverallResultsAsserts successes="13" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="double.parse_negative_zero" filename="basictest.cpp" line="217">
+      <OverallResultsAsserts successes="13" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="float.rounds_to_nearest" filename="basictest.cpp" line="272">
+      <OverallResultsAsserts successes="8" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="float.parse_zero" filename="basictest.cpp" line="304">
+      <OverallResultsAsserts successes="13" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="float.parse_negative_zero" filename="basictest.cpp" line="355">
+      <OverallResultsAsserts successes="13" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="leading_zeroes" filename="basictest.cpp" line="568">
+      <OverallResultsAsserts successes="6" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="full_multiplication" filename="basictest.cpp" line="595">
+      <OverallResultsAsserts successes="28" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="issue8" filename="basictest.cpp" line="607">
+      <OverallResultsAsserts successes="32" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="check_behavior" filename="basictest.cpp" line="634">
+      <OverallResultsAsserts successes="2" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="decimal_point_parsing" filename="basictest.cpp" line="645">
+      <OverallResultsAsserts successes="12" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="issue19" filename="basictest.cpp" line="684">
+      <OverallResultsAsserts successes="11" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="issue19" filename="basictest.cpp" line="718">
+      <OverallResultsAsserts successes="2" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="scientific_only" filename="basictest.cpp" line="730">
+      <OverallResultsAsserts successes="3" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="test_fixed_only" filename="basictest.cpp" line="751">
+      <OverallResultsAsserts successes="2" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="powers_of_ten" filename="basictest.cpp" line="839">
+      <OverallResultsAsserts successes="3927" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="double.inf" filename="basictest.cpp" line="1111">
+      <OverallResultsAsserts successes="270" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="double.general" filename="basictest.cpp" line="1156">
+      <OverallResultsAsserts successes="1050" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="double.decimal_point" filename="basictest.cpp" line="1364">
+      <OverallResultsAsserts successes="250" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="float.inf" filename="basictest.cpp" line="1520">
+      <OverallResultsAsserts successes="210" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="float.general" filename="basictest.cpp" line="1549">
+      <OverallResultsAsserts successes="1275" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="float.decimal_point" filename="basictest.cpp" line="1711">
+      <OverallResultsAsserts successes="135" failures="0" test_case_success="true" />
+    </TestCase>
+    <TestCase name="integer_times_pow10" filename="basictest.cpp" line="2280">
+      <OverallResultsAsserts successes="762" failures="0" test_case_success="true" />
+    </TestCase>
+  </TestSuite>
+  <OverallResultsAsserts successes="8045" failures="0" />
+  <OverallResultsTestCases successes="24" failures="0" skipped="0" />
+</doctest>

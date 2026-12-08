@@ -1,0 +1,26 @@
+{
+  "id": "cross-language-real-codec-scope",
+  "title": "Distinguish mirrored wire fixtures from real version-pinned codec interoperability",
+  "applies_when": "Cross-language serialization or auxiliary tensor frame claims, especially vLLM Rust engine-core-client output.rs/tensor.rs versus Python v1 serial_utils and engine output structs.",
+  "lesson": "Read the final frame consumer and actual producer before alleging an index defect. Resolve indices against the frame vector the consumer really receives. An executable fixture can mirror structs and encoders rather than import production code. Where useful, call the real producer codec, unchanged native consumer and real decoder with byte/shape/dtype/envelope checks plus corrupt-frame controls. Bind exact producer schema and codec bytes separately from the consumer commit. Compare AST declarations with the same interpreter, including fields/defaults/hooks; cross-version ast.dump strings are not a stable fingerprint. Check installed distribution and module versions independently: build suffixes can differ. If a full new runtime is unnecessary, complete current schema modules can be loaded in a fresh process on reviewed retained dependencies; verify their paths/bytes and disclose the mixed environment. This is not permission to reconstruct classes, stub missing dependencies or relabel all dependencies current.",
+  "avoid_when": "A mirrored fixture can still validly test its pinned examples; do not discard those results or require a full runtime rebuild for every claim. Matching codec files does not make an older installed schema current. A passing older-producer/current-consumer roundtrip is backward-compatibility evidence only for exercised representations, not current appended fields, all dtypes, request encoding, EngineCore/server/model execution, performance, discovery efficacy or a new bug. Preserve failed current-schema gates rather than relabeling them as passes.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/c722f3a5368a9eed2b90c1a14b8eaf17acba3e93/rust/src/engine-core-client/src/tests/python_compat.py",
+      "note": "Upstream executable wire fixture defines mirrored Python structs and encoding helpers; client lib-test success alone is not production Python engine interoperability."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/c722f3a5368a9eed2b90c1a14b8eaf17acba3e93/rust/src/engine-core-client/src/protocol/output.rs",
+      "note": "Actual output consumer decodes frames[0] and resolves tensor payloads against the complete frame vector; first auxiliary index1 is intentional."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/c722f3a5368a9eed2b90c1a14b8eaf17acba3e93/vllm/v1/engine/__init__.py",
+      "note": "Current EngineCoreOutput appends optional RequestError; an older package lacking it cannot satisfy exact current-schema parity. Scoped owner-native real-codec tensor controls are recorded in Scout's native worked routes, not claimed as full-engine validation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/be03d19750cc0dab80e7c8c8696c4e4badfda520/rust/src/engine-core-client/src/protocol/lora.rs",
+      "note": "Selected current Python modules + unchanged Rust + actual codec roundtrips covered LoRA trailing defaults and request errors beyond the older-schema check. Reproduction: docs/reproductions/vllm-current-wire; mixed CPU dependencies, not full current package/engine/server qualification."
+    }
+  ],
+  "status": "validated"
+}

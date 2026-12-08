@@ -1,0 +1,14 @@
+{
+  "id": "container-init-before-descendant-guard-changes",
+  "title": "Check container init before relaxing descendant cleanup",
+  "applies_when": "A native capture reports an owned process group after its leader exits, especially when the same naturally exiting child test fails on both old and new code in a Docker CPU sandbox.",
+  "lesson": "Inspect child state and PID 1 using waited-child, naturally exiting orphan and live-orphan controls. A zombie adopted by a non-reaping PID 1 can keep a group observable without executing work. Use a reviewed container init and inspect it before the target. If cleanup previously exempted only PID 1, preserve the separately pinned trusted keepalive by pre-target PID/start ticks/complete argv, or cleanup can kill the container before export. Keep live-descendant rejection and container removal; do not change target assertions or skip the test to obtain green results. See docs/reproductions/sandbox-init-reaping for the actual counterexample, failed intermediate, exact patch and scoped native repeat.",
+  "avoid_when": "A live child, host process, timeout, output-limit breach or unknown command outcome is not explained by zombie reaping alone. This observation does not authorize changing a broker, executing model output, killing external processes or bypassing GPU/resource protections. CPU lifecycle controls do not qualify GPU execution or whole-system performance.",
+  "evidence": [
+    {
+      "url": "https://docs.docker.com/engine/containers/multi-service_container/",
+      "note": "Official Docker documentation explains the container main process's reaping responsibility and the init option. The specific three-control results and full native suite repeat are retained private observations documented in the repository reproduction; they are not claims made by this page."
+    }
+  ],
+  "status": "validated"
+}

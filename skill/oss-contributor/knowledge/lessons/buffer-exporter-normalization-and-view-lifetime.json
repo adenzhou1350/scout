@@ -1,0 +1,22 @@
+{
+  "id": "buffer-exporter-normalization-and-view-lifetime",
+  "title": "Normalize binary-write buffers by byte count and release owned views",
+  "applies_when": "A Python binary-file wrapper accepts bytes and memoryview but rejects other supported buffer exporters, or creates temporary views while adapting those inputs to a native write interface.",
+  "lesson": "Compare the public raw stream with its buffered wrapper: buffering can convert bytearray or array inputs and hide a rejection in the underlying writer. Preserve the bytes fast path; use a newly owned memoryview for other exporters and work in bytes, not the element count of a typed array. Release every view created by normalization, including a cast view on the large contiguous path, on both success and failure. An exception traceback can retain frame locals after the call returns, so relying on garbage collection can leave the exporter non-resizable. Test small and large buffers across the conversion threshold, typed arrays, empty input, and an existing non-contiguous memoryview control. Keep a write error alive while resizing the original exporter; also check that a caller-provided view remains usable. Compare the same native-stream regression before and after the repair. Put distinct tail bytes across the native chunk boundary when checking readback, so a periodic payload cannot hide a wrong second-chunk offset.",
+  "avoid_when": "Do not release a caller-owned memoryview, change the bytes payload, or impose universal non-contiguous-buffer support on every file API. Preserve the target wrapper's supported layouts, partial-write accounting and position updates. This scoped JuiceFS validation reused an existing native library with fresh SQLite metadata and local objects; it did not rebuild the native library at current main or establish complete SDK/backend CI, cloud-storage behavior, performance improvement or maintainer acceptance. The public sources below establish the contract and baseline mechanism; they do not by themselves certify a new repair. Large-buffer success was checked separately through an existing bounded native CPU route: five fixed raw/buffered cases at 4 MiB + 1 byte or 4 MiB + 4 bytes verified byte counts, position, full readback and exporter ownership. This closes those conversion-boundary cases, not arbitrary large-file, partial-write or backend behavior.",
+  "evidence": [
+    {
+      "url": "https://docs.python.org/3.12/library/io.html#io.RawIOBase.write",
+      "note": "The raw binary write contract takes a bytes-like object and returns the number of bytes written; buffered and raw entry points must be distinguished when reproducing input acceptance."
+    },
+    {
+      "url": "https://docs.python.org/3.12/library/stdtypes.html#memoryview.release",
+      "note": "Memoryview release removes restrictions held on an exporter, including bytearray resize restrictions; context managers provide explicit release. This supports owned-view cleanup, not ownership of the caller's view."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/47d1bfd9615d87ebbaa6b3bbb52356bddce1126c/sdk/python/juicefs/juicefs/juicefs.py#L604-L640",
+      "note": "The pinned writer special-cases bytes and memoryview, rejects other buffer exporters, and creates a byte cast for large contiguous views. This is baseline source evidence; the public snippet does not establish the repair's runtime results."
+    }
+  ],
+  "status": "validated"
+}

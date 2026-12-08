@@ -1,0 +1,38 @@
+{
+  "id": "nonzero-target-work-before-model-qualification",
+  "title": "Check that a model fixture can expose the affected computation",
+  "applies_when": "A tiny/random checkpoint is used to validate a model-output repair, especially routed experts, optional branches or residual paths that can contribute zero despite successful backend selection.",
+  "lesson": "Separate successful loading and backend selection from sensitivity to the defect. Before a costly model comparison, inspect the relevant checkpoint tensor contents and the actual caller's flags when feasible. In the pinned llamafactory tiny Llama4 fixture, all eight routed expert matrices across four layers are zero. Real DP2/EP2 B300 runs selected the intended TRTLLM modular experts and both original and repaired arms passed the existing HF comparator; their returned next-token logprobs were identical for all six prompts on both ranks. Multiplying a zero expert output twice cannot expose this repair. Keep that smoke result and its cost, but use a nondegenerate component witness or an independently admitted model to establish defect discrimination. Do not alter the published weights and describe the result as that unchanged checkpoint. A second public fixture, ngxson/TEST-Tiny-Llama4@24071fa, has nonzero routed weights and enters the expected three layers/rank, but the unchanged default HF comparison still passes both arms. Inspect the comparator contract: greedy/top-logprob token membership can miss a numerical routing defect, and shared/residual paths can mask it. Do not search prompts or change thresholds until a green result appears. Before acquiring gigabytes, use the small config to test its real constructor: this fixture required an explicitly recorded integer4-to-booleanTrue compatibility derivation under Transformers5.20.2; its initial CPU reference failed before model construction. A separately declared passive actual-LLM layer check then discriminated the defect: public hooks captured real prefill inputs/router/shared/combined outputs, and original checkpoint weights fed an independent Torch reference. All six layer/rank checks failed before repair (relative L2 0.403–0.462) and passed after (0.00693–0.00810) under a predeclared0.2 ceiling. Judge each capture against its own inputs rather than assuming equal scheduler batch shapes. This is layer-contract evidence inside LLM, not trained accuracy or a claim that the default comparator failed.",
+  "avoid_when": "Zero tensors can be intentional and useful controls; this does not reject every random checkpoint or require scanning every large model before every test. Nonzero weights alone do not prove activation, sensitivity, trained accuracy or valid reference coverage. These are selected development observations, not a prospective demonstration of saved GPU time, better PR conversion or a universal admission policy. The BF16 component repair, model smoke and positive trained-model evaluation are distinct claims.",
+  "evidence": [
+    {
+      "url": "https://huggingface.co/llamafactory/tiny-random-Llama-4/blob/40216585996ab548819dea4cd1d46e0c0c1093d9/model.safetensors",
+      "note": "Pinned public weights SHA256 7c9d882b92466df4f47fa756cfc94a9fe9519f5807bbf381a9039826d003872d. Owner CPU observation found zero nonzero elements in every routed gate_up_proj/down_proj tensor across all four layers. Compact retained result: docs/reproductions/bf16-router-weight-admission/tiny-model-entry-result.json. This publisher URL identifies the data, not publicly hosted execution logs."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/vllm/model_executor/models/llama4.py",
+      "note": "Llama4MoE requests input router weighting. Merely reaching this caller and selecting a backend does not prove that a zero routed-expert contribution can distinguish double weighting. Exact source-path anchor for retrieval, not a native result."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0f6b26191064384aa35060c87f4ed570c7875e66/vllm/model_executor/layers/fused_moe/experts/trtllm_bf16_moe.py",
+      "note": "The retained nondegenerate BF16 component and real EP witnesses fail before the two-line private repair and pass after. The tiny checkpoint's passing model entry must not be substituted for positive model-level output discrimination or full PR qualification."
+    },
+    {
+      "url": "https://huggingface.co/ngxson/TEST-Tiny-Llama4/blob/24071fa7c15a663c545dff8fdfc58b500db05be9/model.safetensors",
+      "note": "Exact weight SHA256 cd3a7c33b7b5ee2f8a24e36596b9a32c202b553414752ed16f9fe848c30e3fbd. All six routed matrices nonzero; original and repair both pass the six-prompt default HF comparator with explicit derived config. Acquisition816.252s and B300 transfer371.938s remain charged; not retrospective saved time. Compact report: docs/reproductions/bf16-router-weight-admission/nonzero-model-entry-result.json. Data URL is not a public execution receipt."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/63700",
+      "note": "Open Ready PR, not maintainer acceptance. Owner reports the exact existing-file6PASS/4FAIL->10PASS regression and actual nonzero-model layer-output witness on2B300, eager DP2/EP2. Human reviewed4changedfiles; Linux scoped pre-commit passed. Full native receipts retained privately; official CI, trained accuracy and performance remain distinct. Compact paired report: docs/reproductions/bf16-router-weight-admission/nonzero-real-llm-layer-pair-result.json."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/de588862741a1d70ac273576114843382a3a0702/vllm/model_executor/layers/fused_moe/experts/trtllm_nvfp4_moe.py",
+      "note": "Historical NVFP4 component and nonzero-LLM layer witnesses fail before repair and pass after, with ordinary output-weight controls retained; see quantized-followon-status.md for those limits and PR64047 ownership. On 2026-12-08, a separate pinned RedHatAI/Llama-4-Scout NVFP4@cab2ae98 complete GSM8K pair scored 1198->1216/1319; paired question-bootstrap95% delta [-0.0758,+2.7293] percentage points includes zero. B300, explicit TRTLLM/NVLink one-sided, TP1/DP2/EP2 eager, FI0.7.6.post1, combined two-module guard overlay on281bfa5, not exact PR head/full current-main. The frozen vLLM scorer drops signs; not strict mathematical EM. One fresh attempt per arm, not process-repeat uncertainty, graph/performance or proven accuracy improvement/noninferiority. Data/source URLs identify inputs, not public execution logs."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/40fe396b60b0fbf312b5ac55dbf3f68a4e12b785/vllm/model_executor/layers/fused_moe/experts/trtllm_fp8_moe.py",
+      "note": "Historical FP8/MXFP8 component and actual-LLM layer witnesses discriminate double weighting; ordinary output controls pass, unsupported transposed-scale skips remain. Maintain PR64903 ownership; no duplicate. On 2026-12-08, separate pinned RedHatAI/Llama-4-Scout FP8-block@4514131b complete GSM8K pair scored 1222->1219/1319; paired question-bootstrap95% delta [-1.4405,+0.9098] percentage points includes zero. B300/TP1/DP2/EP2 eager, explicit TRTLLM/NVLink one-sided, FI0.7.6.post1, combined guard overlay on281bfa5; not exact PR head/full current-main. Observed -3 is not proven noise or noninferiority. Frozen sign-dropping vLLM scorer, one attempt per arm; no trained MXFP8, graph/performance or general accuracy claim. Preserve the earlier timeout/setup costs; passing layer contracts and supported paths do not certify task quality."
+    }
+  ],
+  "status": "hypothesis"
+}

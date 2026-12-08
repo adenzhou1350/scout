@@ -1,0 +1,38 @@
+{
+  "id": "native-offset-validation-before-state-mutation",
+  "title": "Validate file offsets before ctypes narrowing and stream-state mutation",
+  "applies_when": "A Python file-like wrapper stores arbitrary-precision offsets and later passes them through ctypes to signed native pread/pwrite, especially under BufferedRandom. Also applies when Client.open validates buffering or text error-handler types only after a native create or truncate.",
+  "lesson": "A correct ABI width is not an overflow check: ctypes integer construction can wrap an out-of-range Python integer into a valid but different native offset. Resolve integer arguments with operator.index, compute the resulting position locally, validate both the input range and resulting position against the actual native ABI, then commit the state. Test negative absolute and relative-underflow seeks, integer-protocol objects, invalid types and values beyond the native range. Assert failed seek preserves tell, subsequent read and subsequent write destination; test both raw and buffered wrappers. In JuiceFS, raw seek(2**64) followed by write overwrote byte zero, while a rejected buffered negative seek left its raw position poisoned. Tiny task-private files and native FileIO controls expose these effects without allocating huge sparse files. File construction has the same ordering hazard: Client.open(path, \"wb\", buffering=None) and Client.open(path, \"w\", errors=1) can empty an existing file before their Python wrapper rejects the option. Normalize integer buffering with operator.index and require errors to be a string or None before native open. Keep valid text error handlers and their actual decoding behavior intact; converting every value to str is not type validation.",
+  "avoid_when": "Do not impose a signed 64-bit range on an unrelated unsigned, wider or virtual-offset protocol. Some backends intentionally clamp negative relative seeks; inspect their documented contract. Exception classes can differ across raw, buffered and platform implementations. Negative truncate or large valid writes may be destructive: prove the narrowed native argument before executing boundary probes. The original witness covers native Linux Python3.12.13, Go1.25.10 libjfs and SQLite/local objects. Later CI and merge are separate evidence below; neither proves FUSE/cloud behavior, cross-framework validity or measured Scout selector utility. The open-option witness covers type failures, not rollback for every later allocation or native I/O exception. Do not infer transactional open, a current native rebuild, FUSE or cloud behavior from private SQLite controls. Old-head official CI passes do not qualify a later combined patch.",
+  "evidence": [
+    {
+      "url": "https://docs.python.org/3.12/library/ctypes.html#ctypes.c_longlong",
+      "note": "The signed integer constructor does not perform overflow checking; explicit native integer widths alone do not validate arbitrary Python values."
+    },
+    {
+      "url": "https://docs.python.org/3.12/library/operator.html#operator.index",
+      "note": "The integer-index protocol accepts integer-like objects without silently truncating floating-point values."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/issues/7657",
+      "note": "Historical initial real-libjfs reproduction of wrap-to-zero writes and poisoned buffered positions. Proposed repair passed 47 selected native SDK tests and16 FileIO differential cases; baseline differed on nine. At that point this was a tested fork pending contract discussion. Later PR publication and merge are recorded separately below."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/juicefs/commit/2a656a712a25531bff4813824c27f1300e5e62d8",
+      "note": "Minimal implementation and registered raw/buffered regressions. Failed seeks leave the previous state intact; valid relative negative seeks and __index__ arguments remain supported."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/pull/7859",
+      "note": "Merged on November17 as378dd5a9066ffff3b9f53e60477085aad1d3eccf. Its official SDK workflow43983285759 passed all6jobs. A private test-only composition of that main with pending PR7863/7865 passes20 native SDK instances; method ASTs match the individual public heads, and Go source is unchanged. Composition is not an upstream merge or new performance result. This was manual owner work, not a Scout discovery."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/378dd5a9066ffff3b9f53e60477085aad1d3eccf/sdk/python/juicefs/juicefs/juicefs.py#L579-L621",
+      "note": "The accepted source validates seek/truncate arguments before changing state or entering the native call. This same-file anchor supports source-path retrieval; the historical report, official CI and private composition remain different evidence scopes."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/pull/7898",
+      "note": "Manual owner audit, not a Scout discovery. Ready headec7ae7d22 combines buffering and errors preflight. Current Python/reused libjfs private-SQLite comparison:22 selected project methods pass; earlier buffering-only acdd head fails20 errors-option subcases. Original-main buffering loss and Windows standard-open controls remain separate. Official new-head backend CI is pending; no model, full native rebuild or selector-efficacy claim."
+    }
+  ],
+  "status": "validated"
+}

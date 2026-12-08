@@ -1,0 +1,42 @@
+{
+  "id": "object-version-range-read-consistency",
+  "title": "Match object revisions before bounding range reads",
+  "applies_when": "A versioned object reader accepts a generation or revision separately from the path, obtains size through info(), then bounds sequential or concurrent reads or cache fills with that metadata. Exercise each size-lookup caller, not just the metadata API.",
+  "lesson": "Trace the version selector through metadata lookup as well as the data request. A correct generation on the download URL cannot compensate for a size obtained from the latest version. Use two real stored versions with unequal lengths, first disable or invalidate listing caches, and compare keyword and path-suffix selectors against the storage API. Then repeat with a current-version listing cached and after deleting the current version: a cache of current objects cannot establish that a historical generation is absent. Forwarding the selector alone does not fix this negative-cache boundary; bypass that cache or prove it represents the requested revision. Inspect both _info and its _get_object helper: bypassing only the outer cache still lets the helper incorrectly reject a historical object. A missing explicit generation must not fall through to a latest-version file or directory result. On pinned GCSFS main, info(path, generation=old) selects current metadata while info(path + '#' + old) selects the old object. A native peer-core overlay then reads only b'old' from b'older-version-is-longer' after a three-byte version replaces it. Include nonexistent-generation and directory controls; assert complete contents, not just request arguments or a prefix. Mocking fs.info hides this boundary; reuse the official isolated emulator when real cloud access is unnecessary.",
+  "avoid_when": "The demonstrated runtime is Python3.12 with official fake-gcs-server1.56.1, not real GCS, full repository CI, every cache mode, concurrent mutation or all versioned backends. The original overlay was not full peer-tree qualification; later selected tests used complete pinned peer production source plus an additional unchanged public regression file. Supplying that source does not test all of it. The metadata defect predates the peer PR. Author aebdcf9 now includes selector forwarding and both cache bypasses; the six-failure result belongs to earlier7dbe183, not that update. All20 unchanged metadata/cache cases pass on aebdcf9, but its concurrent cat_file size lookup still omits the keyword selector: later native whole-file controls reproduce truncation despite the fixed info API. A passing metadata suite does not qualify every caller. Explicit generation and version_aware path parsing are distinct contracts. Preserve unsupported-selector behavior. This owner-led known-case probe is not blinded Scout discovery or measured selector/cost improvement. Coordinate with the existing PR rather than opening a competing implementation.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/gcsfs/blob/905240e42e1dc3069ea58852feec19fd682c1685/gcsfs/core.py",
+      "note": "_info coalesces the explicit generation but calls _get_object(path), whose selector comes only from split_path(path). GCSFile.details passes its separately stored generation to fs.info. Source mechanism, not a real-cloud test."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/pull/1099#issuecomment-6282550535",
+      "note": "Public contributor reproduction: two stored versions and the real SDK on the official emulator distinguish keyword metadata from suffix metadata. Pinned peer core over main produces a truncated explicit-generation read. The later metadata-only fork repair is reported separately; neither result claims full peer checkout/CI, real GCS or measured performance."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/gcsfs/commit/c1276a42fb9ae372e9589f3a998c10ea54fe7908",
+      "note": "Metadata-only repair and unmocked tests on main905240e: resolve/forward the generation and bypass current-object listings for explicit historical metadata. Cases cover current/deleted objects, cached/cold listings, missing and conflicting selectors, and both version-aware settings. Public feedback records native SDK/local-emulator old/fixed evidence and final style checks. This fork commit is not upstream acceptance, a complete read-pinning repair, combined-peer qualification or real-cloud validation."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/pull/1099#issuecomment-6295577985",
+      "note": "Full pinned author7dbe183 production source with its nine versioned tests plus the unchanged20 public owner cases:23pass/6fail. The author's new older-generation test passes, while warm-cache and missing-generation cells remain discriminating. Follow-up repair29/29 plus15 adjacent info/directory/path tests pass on the native SDK/emulator; Black/isort/flake8 pass. This is selected combined-source validation, not all CI or real GCS."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/gcsfs/commit/db816cfe0cab831282310c963be7638f05b27783",
+      "note": "Minimal follow-up based on author7dbe183: bypass current listings in both _info and _get_object for explicit generations, keep directory-marker handling and prevent missing-generation fallback. Exact committed core bytes match the passing native capture. No competing PR was opened; this fork patch is not merged or independently accepted upstream."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/blob/aebdcf9cf1b5dc23bf591a274a26cf27e799820a/gcsfs/core.py",
+      "note": "Updated author source bypasses current listings for explicit generations in _get_object and resolves explicit generations before _info's latest-object/directory fallback. The same PR adds warm-listing and missing-generation controls; it remains a peer implementation, not a competing contribution."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/pull/1099#issuecomment-6296897781",
+      "note": "Independent exact full author aebdcf9 source check: all20 unchanged additional owner cases now pass, including the prior six failures. Combined with11 author versioned tests:31pass;15 adjacent cases and Black/isort/flake8 pass. Same native SDK/fake-gcs-server1.56.1 environment, no patched production overlay, real GCS/full CI or measured performance claim. This closes the contributor verification loop, not merge acceptance."
+    },
+    {
+      "url": "https://github.com/fsspec/gcsfs/pull/1099#issuecomment-6303598865",
+      "note": "Additional exact-head aebdcf9 native SDK/emulator check: cat_file(path,generation=old,concurrency=4) returns only b'012' from a 20-byte old object after a 3-byte replacement. The suffix selector and positive explicit-bound controls pass. Forwarding generation into the concurrent size lookup changes 3pass/1fail to 4pass, with 15 adjacent checks passing. This is a remaining caller omission, not a regression in the earlier metadata-cache repair. No real-cloud/full-CI, performance, upstream acceptance or style-clean probe claim."
+    }
+  ],
+  "status": "validated"
+}

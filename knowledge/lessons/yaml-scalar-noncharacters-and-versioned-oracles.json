@@ -1,0 +1,22 @@
+{
+  "id": "yaml-scalar-noncharacters-and-versioned-oracles",
+  "title": "YAML scalar noncharacters need the declared character-set contract",
+  "applies_when": "Reviewing yaml-cpp scalar emission, GetNextCodePointAndAdvance, Unicode replacement or cross-parser round trips under YAML 1.2.",
+  "lesson": "The scalar decoder at c5e65360373d1d99d6b6848c991cd4fcee435009 replaces FDD0-FDEF and supplementary-plane end noncharacters with U+FFFD even though YAML 1.2 admits those values. Explicit scalar styles or escaped output can therefore change data that plain output retains. Owner-led original/fixed full-target checks reproduce this and qualify a narrow local repair; publication is pending human-authored messages. Compare actual input bytes, emitted bytes, original versus repaired public-API round trips and healthy boundaries. A PyYAML 6.0.3 disagreement alone is not a YAML 1.2 oracle: quoted non-C0 acceptance and non-ASCII line-break semantics can differ. Read the format version's character ranges before alleging a defect.",
+  "avoid_when": "Do not classify every Unicode noncharacter as forbidden, infer all UTF-8 or anchor handling is fixed, treat a peer's control-character patch as causing this old loss, or apply a historical patch without rechecking the current source. This is YAML-specific advisory evidence, not a shared policy default, exhaustive oracle, upstream acceptance or discovery-efficiency result.",
+  "status": "validated",
+  "evidence": [
+    {
+      "url": "https://github.com/jbeder/yaml-cpp/blob/c5e65360373d1d99d6b6848c991cd4fcee435009/src/emitterutils.cpp",
+      "note": "Public pinned source contains the scalar decoder exclusions and callers. Independent native reproduction/repair evidence is retained privately; this URL does not prove those local test results or an accepted patch."
+    },
+    {
+      "url": "https://yaml.org/spec/1.2.2/#51-character-set",
+      "note": "Primary YAML 1.2.2 character ranges and the separate quoted JSON-compatibility rule; section5.4 describes the version-dependent non-ASCII line-break interpretation."
+    },
+    {
+      "url": "https://github.com/jbeder/yaml-cpp/blob/c5e65360373d1d99d6b6848c991cd4fcee435009/CONTRIBUTING.md#ai-usage",
+      "note": "Current contribution policy requires the author to write commit/PR messages without AI generation. A tested local patch alone does not satisfy this publication requirement."
+    }
+  ]
+}

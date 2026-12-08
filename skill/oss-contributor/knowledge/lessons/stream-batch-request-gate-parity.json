@@ -1,0 +1,26 @@
+{
+  "id": "stream-batch-request-gate-parity",
+  "title": "Compare stream and batch request gates after real request normalization",
+  "applies_when": "A streaming parser emits tool calls, structured fields or finish reasons that differ from non-streaming assembly, especially when an optional request field distinguishes omission, explicit null, auto and none.",
+  "lesson": "Construct the actual request type and inspect its normalized value before choosing an oracle. A default for an omitted field need not replace explicit null. Feed the same parser text through the real streaming and batch paths; vary chunk boundaries and last-chunk versus empty-EOS completion, and retain content, calls, finish reasons and token counts. Parser recognition and permission to expose parsed fields are separate contracts: a parser can recognize a tool call even when the response gate must drop it. A shared post-parse gate can preserve batch semantics, whereas bypassing parsing may instead return raw marker text or affect reasoning. Test those policies separately. Preserve raw tool argument strings but compare decoded JSON where formatting is not contractual; random call IDs are not semantic mismatches. Check related normalization changes before treating a parity repair as independent or composing patches.",
+  "avoid_when": "Parity alone does not prove either path implements the intended API. Explicit null may deliberately become auto in another revision; do not impose the cited revision's behavior universally. Suppressing parsed calls is not restoring the original raw text. The cited native Hermes check uses real constructors, complete selected modules and an offline byte-level BPE, not the model's Qwen tokenizer, Harmony, HTTP serving, weights, generation, official pytest or full-current CI. Forty unchanged controls need not fail on the parent; repeated chunk schedules are not independent defects. Source-blob equality after a PR head changes supports only the checked modules, not whole-commit qualification. This lesson does not authorize execution, a competing PR, a Ready verdict or a cost/miss-rate claim.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/325fb355fd3b9b4445f844515abe8762168db309/vllm/entrypoints/openai/chat_completion/message_assembly.py#L65-L104",
+      "note": "The proposed shared keeps_tool_calls gate distinguishes forced calls from auto with enabled parser/tools. It rejects explicit null at the response gate even when the parser recognizes calls; this is the pinned implementation's contract, not a universal null policy."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/325fb355fd3b9b4445f844515abe8762168db309/vllm/entrypoints/openai/chat_completion/stream_processor.py#L38-L96",
+      "note": "The proposed stream processor shares the response gate and clears disallowed tool-call deltas before deriving the finish reason. This is post-parse filtering, not skipping the parser or restoring marker text."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/63345#issuecomment-6367461869",
+      "note": "Independent native component comparison of parent ccd4e403 and peer 325fb355: 48 stream observations per arm; eight explicit-null valid-call mismatches repaired, 40 controls and all batch outputs/token counts unchanged. Seven checked blobs also match later head 24a35ea0. Complete selected modules with installed dependencies, not full-current/server/model/CI qualification or a new competing PR."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/54321",
+      "note": "Related proposed request normalization treats explicit null like omission/auto with tools. That changes the null oracle rather than merely sharing today's batch gate. Its presence is a compatibility/ownership pointer, not independent qualification or exhaustive duplicate clearance."
+    }
+  ],
+  "status": "validated"
+}

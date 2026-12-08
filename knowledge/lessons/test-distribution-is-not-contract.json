@@ -1,0 +1,34 @@
+{
+  "id": "test-distribution-is-not-contract",
+  "title": "Passing fixtures are not the public contract or an independent oracle",
+  "applies_when": "An optimized normalization/recurrent-attention kernel relies on random benchmark distributions, static packed cu_seqlens boundaries or history truncation, or a review dismisses a failed supported-input witness because original tests pass and the current implementation behaves that way. Also check a final reviewer that receives a standards link but cannot acquire the normative text.",
+  "lesson": "Separate the supported contract from accidents of the test generator or existing implementation. The KDA author report describes hardcoded distribution/packed-boundary shortcuts; those are not a supported operator contract. Freeze an independent reference and acceptance criteria; check relevant changed distributions, packed boundaries and recurrent state behavior. Preserve actual failing probes even if a final answer says NO_FINDING or cannot be submitted. Do not resolve an implementation/reference conflict merely by restating the implementation. Exceptiongroup's original17 tests passed while real native except* retained unmatched leaves that catch() dropped when a handler raised. Independently replay the witness with positive controls before deciding whether implementation, probe or claimed contract is wrong. Expected-exception probes also need an explicit failure when no exception occurs. Treat synthetic-only speedups as unqualified; do not silently weaken acceptance.",
+  "avoid_when": "A documented specialization or approximation may narrow the domain; show its contract instead of requiring universality. Nonzero exit alone is not a bug: setup/syntax errors and negative controls also fail. An implementation's standards link is not the normative text when final review forbids further acquisition. Declare that input availability and keep a model-generated expected value separate from the actual observed output; printed OK is not an independent oracle. The finite Exceptiongroup CPython3.12 audit checked leaves/handler order, not group topology, traceback/cause, older-Python backport or exhaustive correctness; its44 differences share one root, not44 bugs. Existing public issue161 owns this report: do not open a competing copy. A later reference-aware RFC3986 canary completed12 expected-value fields correctly on one endpoint while another returned503; narrower input, output cap and submission interface also changed, so this is not evidence that contract text alone caused an improvement. Do not reclassify old failed predictions or an unavailable provider as successful/incorrect judgments. Corroboration and failed submissions are not new PR conversion, selector efficacy, statistical recall or near-optimality. The KDA author report remains external, not our GPU reproduction.",
+  "evidence": [
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc3986#section-5.2.4",
+      "note": "The normative input/output-buffer steps retain a slash for rootless g/.. and a/../, unlike the inspected package outputs. The original final reviewer had a code link but no full algorithm and no further-read permission. A separate exposed two-call calibration sent full text plus12 saved raw rows: one DeepSeek answer matched all expectation/conformity fields; GLM returned503. Multiple task/interface/budget conditions changed, no target rerun occurred, and this is not a causal efficacy result."
+    },
+    {
+      "url": "https://github.com/python-hyper/rfc3986/blob/3bd3832b72eb981d080514a8192046e3177263be/src/rfc3986/normalizers.py",
+      "note": "Known exposed source: original companion46 tests pass, but an independent finite RFC-buffer comparison finds four correlated rootless disagreements in12 saved rows. Issue84/PR156 already own the defect. This is not a new discovery, full RFC conformance suite, policy winner or fresh native execution from the later judgment canary."
+    },
+    {
+      "url": "https://nvlabs.github.io/kda/blog/2026-09-27-kda-for-kda/",
+      "note": "Authors report input-distribution shortcuts and hardcoded packed boundaries that escaped weak verification. Public case report, not independently reproduced here; its B300 kernel speedups are not our measurements or whole-model gains."
+    },
+    {
+      "url": "https://github.com/agronholm/exceptiongroup/blob/0cc03ebe0b9490092723deabbc012e7be8ca1192/src/exceptiongroup/_catch.py",
+      "note": "Exact raw-source CPython3.12 CPU differential: original17 pass, four controls match and two partial-handler cases lose unmatched leaves. Separate finite288-case audit has44 correlated differences of this root and matching handler order; no source fix, full CI, efficacy or absence proof."
+    },
+    {
+      "url": "https://github.com/agronholm/exceptiongroup/blob/0cc03ebe0b9490092723deabbc012e7be8ca1192/README.rst",
+      "note": "Public mapping example translates native except* to catch; existing fixtures do not independently settle every supported behavior."
+    },
+    {
+      "url": "https://github.com/agronholm/exceptiongroup/issues/161",
+      "note": "AryanRG reported lost unmatched exceptions on2026-10-17 before this native corroboration. Search followed predictions; no duplicate issue/PR or new-to-community claim."
+    }
+  ],
+  "status": "counterexample"
+}

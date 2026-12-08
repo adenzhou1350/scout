@@ -1,0 +1,22 @@
+{
+  "id": "quark-exclude-literals-preserve-regex",
+  "title": "Normalize Quark checkpoint literals without rewriting re: patterns",
+  "applies_when": "Quark exclude entries mix checkpoint tensor names ending in .weight, module names and explicit re: patterns, or a proposed suffix normalization is claimed to preserve all existing exclusion behavior.",
+  "lesson": "At vLLM 84e59a3b, QuarkConfig.get_quant_method_target passes the exclusion list to should_ignore_layer; the shared matcher treats re: entries as regex, not tensor-name literals. Unconditional .weight removal turns the valid pattern re:mtp\\.fc\\.weight into a trailing-backslash regex. It then raises bad escape even while checking an unrelated lm_head that is explicitly excluded. Preserve the pattern-language branch when normalizing literal checkpoint names. Independent complete-module CPU metadata-dispatch checks: original 6 pass/3 fail; a current-location adaptation of the reporter's unconditional normalization 8 pass/1 fail; normalizing only non-re: literals 9 pass. The same fixture also checks ordinary names, fused complete/partial exclusions, expert children and nonexcluded quantized dispatch.",
+  "avoid_when": "This is a source-dispatch counterexample, not ROCm/model loading, numerical correctness, GPU kernels, performance, full project CI or an upstream-ready fix. The original report and proposed implementation belong to ihejia; do not open a competing PR or repeat their model measurements as independent evidence. A literal module genuinely named with a .weight suffix or another pattern grammar needs its own contract. Initial incomplete-fixture/process-cleanup failures are retained separately and do not count as successful discrimination. This exposed case does not establish prospective Scout benefit.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/65034",
+      "note": "Reporter provides mixed-format exclusions, author-reported ROCm MTP success and an offer to submit Option A. Their measurements are secondary; the regex counterexample and CPU comparison are retained in the private Scout reproduction record."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/84e59a3b7448801007cc6dd0566b0f7fa5f0f105/vllm/model_executor/layers/quantization/quark/quark.py#L219-L266",
+      "note": "Complete current method-selection module; the exclusion call now lives in get_quant_method_target, unlike the report's older patch location."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/84e59a3b7448801007cc6dd0566b0f7fa5f0f105/vllm/model_executor/layers/quantization/utils/config_utils.py#L482-L502",
+      "note": "The current shared matcher explicitly recognizes re: and calls regex.match; a suffix rewrite must preserve that separate grammar."
+    }
+  ],
+  "status": "counterexample"
+}

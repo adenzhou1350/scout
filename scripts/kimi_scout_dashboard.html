@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Scout · 运行看板</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f4f5f3; --panel:#fff; --subtle:#f7f8f6; --text:#202824; --muted:#67736c; --line:#dfe5df; --accent:#24775b; --accent-bg:#edf6f0; --amber:#92601c; --amber-bg:#fff6e5; --red:#b04343; --red-bg:#fdf0ef; --blue:#426887; --blue-bg:#edf3fa; --shadow:0 2px 8px #26392a05; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141816; --panel:#1c211e; --subtle:#222923; --text:#e3eae5; --muted:#9baa9f; --line:#333e36; --accent:#8ad0ad; --accent-bg:#233b2e; --amber:#e2ba75; --amber-bg:#3a3020; --red:#eea3a0; --red-bg:#3d2726; --blue:#a1bedb; --blue-bg:#263442; --shadow:none; } }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
+    button,input,select { font:inherit; }
+    button,a,input,select,summary { -webkit-tap-highlight-color:transparent; }
+    button { cursor:pointer; }
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    a { color:var(--accent); text-underline-offset:3px; overflow-wrap:anywhere; }
+    button { color:inherit; }
+    [hidden] { display:none !important; }
+    .shell { max-width:1600px; padding:30px 36px 36px; margin:auto; }
+    .topbar,.brand,.top-actions,.section-title,.worker-top,.job-row-top,.detail-title-row,.panel-heading,.tabbar,.status-line { display:flex; align-items:center; }
+    .topbar { gap:20px; justify-content:space-between; margin-bottom:24px; }
+    .brand { gap:13px; }
+    .brand-mark { width:42px; height:42px; display:grid; place-items:center; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--accent); font-size:22px; font-weight:700; }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:22px; letter-spacing:-.6px; line-height:1.3; }
+    .subtitle { font-size:12px; color:var(--muted); margin-top:3px; }
+    .top-actions { gap:12px; flex-wrap:wrap; justify-content:flex-end; }
+    .button { background:var(--panel); border:1px solid var(--line); padding:7px 12px; border-radius:8px; font-size:12px; }
+    .button:hover { background:var(--subtle); }
+    .button:disabled { opacity:.5; cursor:wait; }
+    .badge { display:inline-flex; align-items:center; gap:6px; width:fit-content; white-space:nowrap; font-size:11px; font-weight:600; border-radius:5px; padding:3px 7px; color:var(--muted); background:var(--subtle); border:1px solid var(--line); }
+    .badge.running { color:var(--accent); background:var(--accent-bg); border-color:transparent; }
+    .badge.review,.badge.needs_context,.badge.cooldown { color:var(--amber); background:var(--amber-bg); border-color:transparent; }
+    .badge.failed { color:var(--red); background:var(--red-bg); border-color:transparent; }
+    .badge.pending { color:var(--blue); background:var(--blue-bg); border-color:transparent; }
+    .dot { width:6px; height:6px; display:inline-block; border-radius:50%; background:currentColor; }
+    .muted { color:var(--muted); }
+    .tiny { font-size:11px; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    .notice { border:1px solid var(--line); border-radius:9px; padding:10px 14px; margin-bottom:16px; color:var(--muted); background:var(--panel); font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .notice.warning { border-color:var(--amber); background:var(--amber-bg); color:var(--amber); }
+    .notice.error { border-color:var(--red); background:var(--red-bg); color:var(--red); }
+    .stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-bottom:25px; }
+    .briefing { padding:22px 24px; margin-bottom:18px; border-top:3px solid var(--accent); }
+    .briefing h2 { font-size:20px; letter-spacing:-.4px; }
+    .briefing .section-title { align-items:flex-start; }
+    .briefing-copy { color:var(--muted); font-size:12px; margin-top:4px; }
+    .combined-capacity { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:14px 18px; margin-top:18px; border:1px solid var(--line); border-radius:9px; background:var(--accent-bg); }
+    .combined-capacity .briefing-value { white-space:nowrap; }
+    .briefing-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; margin:18px 0; }
+    .briefing-value { display:block; font-size:30px; line-height:1.4; font-weight:650; font-variant-numeric:tabular-nums; }
+    .capacity { display:grid; grid-template-columns:auto minmax(60px,1fr) auto; align-items:center; gap:12px; font-size:12px; }
+    progress { width:100%; height:8px; border:0; border-radius:8px; overflow:hidden; accent-color:var(--accent); background:var(--line); }
+    progress::-webkit-progress-bar { background:var(--line); }
+    progress::-webkit-progress-value { background:var(--accent); }
+    .briefing-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:12px; color:var(--muted); font-size:11px; }
+    .archive-stats > summary { cursor:pointer; margin:0 0 12px; color:var(--muted); font-size:12px; }
+    .portfolio { margin-bottom:24px; }
+    .repo-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+    .repo-card { padding:13px 15px; min-width:0; text-align:left; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+    .repo-card:hover { border-color:var(--accent); }
+    .repo-name { font-size:13px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .repo-org { font-size:10px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .repo-count { margin:8px 0 4px; color:var(--accent); font-size:12px; }
+    .repo-detail { color:var(--muted); font-size:11px; }
+    .research-details { margin-top:10px; }
+    .research-details > summary { cursor:pointer; font-size:12px; color:var(--muted); }
+    .research-details .research-goals { margin-top:10px; }
+    .stat { background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:16px 19px; box-shadow:var(--shadow); }
+    .stat-label { font-size:12px; color:var(--muted); }
+    .stat-value { font-size:29px; font-weight:650; letter-spacing:-1px; margin:3px 0 1px; font-variant-numeric:tabular-nums; }
+    .stat-note { font-size:11px; color:var(--muted); min-height:17px; }
+    .section-title { justify-content:space-between; gap:12px; margin-bottom:11px; }
+    .research { margin-bottom:24px; padding:16px 19px; }
+    .research-objective { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:8px; }
+    .research-counts,.research-goals { display:flex; flex-wrap:wrap; gap:7px 20px; font-size:12px; color:var(--muted); margin-bottom:8px; }
+    .delivery { padding:20px 24px; margin-bottom:24px; }
+    .delivery-jobs { max-height:440px; overflow-y:auto; border-top:1px solid var(--line); margin-top:14px; }
+    .delivery-job { padding:13px 0; border-bottom:1px solid var(--line); }
+    .delivery-job:last-child { border-bottom:0; }
+    .delivery-reason { margin-top:7px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .delivery-link { padding:3px 7px; margin-top:7px; }
+    h2 { font-size:14px; font-weight:650; }
+    .workers { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:24px; }
+    .worker { text-align:left; min-width:0; padding:12px 15px; background:var(--panel); border:1px solid var(--line); border-radius:10px; min-height:105px; box-shadow:var(--shadow); }
+    .worker.active { border-top:3px solid var(--accent); padding-top:13px; }
+    .worker:not(:disabled):hover { border-color:var(--accent); }
+    .worker:disabled { cursor:default; }
+    .worker-top { justify-content:space-between; gap:8px; margin-bottom:11px; }
+    .worker-label { font-size:10px; font-weight:650; color:var(--muted); letter-spacing:1px; }
+    .worker-name { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .worker-info { font-size:11px; color:var(--muted); margin-top:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .workspace { display:grid; grid-template-columns:minmax(290px,340px) minmax(0,1fr); gap:18px; align-items:start; }
+    .panel { border:1px solid var(--line); border-radius:12px; background:var(--panel); box-shadow:var(--shadow); min-width:0; overflow:hidden; }
+    .panel-heading { justify-content:space-between; padding:17px 18px 12px; }
+    .history-tools { padding:0 14px 14px; display:grid; gap:8px; grid-template-columns:minmax(0,1fr) auto; }
+    .search { grid-column:1/-1; width:100%; }
+    input,select { border:1px solid var(--line); background:var(--subtle); color:var(--text); border-radius:7px; padding:8px 10px; font-size:12px; min-width:0; }
+    .history-count { align-self:center; font-size:11px; color:var(--muted); padding-right:3px; }
+    .job-list { max-height:775px; overflow-y:auto; border-top:1px solid var(--line); }
+    .job-row { display:block; width:100%; text-align:left; border:0; background:transparent; padding:14px 17px; border-bottom:1px solid var(--line); border-left:3px solid transparent; }
+    .job-row:last-child { border-bottom:0; }
+    .job-row:hover { background:var(--subtle); }
+    .job-row.selected { border-left-color:var(--accent); background:var(--accent-bg); }
+    .job-row-top { gap:9px; justify-content:space-between; margin-bottom:7px; }
+    .job-repo { font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .job-name { font-size:13px; line-height:1.5; overflow-wrap:anywhere; font-weight:600; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+    .job-meta { display:flex; justify-content:space-between; gap:8px; margin-top:7px; color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; }
+    .empty { text-align:center; color:var(--muted); padding:48px 20px; font-size:13px; }
+    .detail-empty { padding:125px 20px; }
+    .detail-head { padding:23px 24px 17px; }
+    .detail-title-row { justify-content:space-between; align-items:start; gap:15px; }
+    .detail-title { font-size:19px; line-height:1.55; overflow-wrap:anywhere; font-weight:650; letter-spacing:-.3px; }
+    .detail-subtitle { margin-top:7px; font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
+    .detail-meta { display:flex; flex-wrap:wrap; gap:12px 25px; padding:14px 0 2px; margin-top:14px; border-top:1px solid var(--line); }
+    .meta-item { font-size:11px; }
+    .meta-item dt { color:var(--muted); margin-bottom:2px; }
+    .meta-item dd { margin:0; font-variant-numeric:tabular-nums; }
+    .detail-notice { margin:0 24px 17px; }
+    .analysis { margin:0 24px 20px; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+    .analysis-heading { font-size:12px; background:var(--subtle); padding:9px 13px; border-bottom:1px solid var(--line); font-weight:600; }
+    .analysis-grid { display:grid; grid-template-columns:1fr 1fr; }
+    .analysis-item { padding:12px 13px; border-bottom:1px solid var(--line); min-width:0; }
+    .analysis-item:nth-child(odd) { border-right:1px solid var(--line); }
+    .analysis-label { font-size:10px; color:var(--muted); margin-bottom:4px; }
+    .analysis-text { font-size:12px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .evidence { padding:12px 13px; }
+    .evidence-item { padding:8px 0; }
+    .evidence-item + .evidence-item { border-top:1px solid var(--line); }
+    .evidence blockquote { margin:6px 0 2px; padding:4px 10px; border-left:2px solid var(--line); color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; }
+    .evidence a { font-size:11px; }
+    .tabbar { border-top:1px solid var(--line); border-bottom:1px solid var(--line); gap:20px; padding:0 24px; }
+    .tab { border:0; border-bottom:2px solid transparent; background:transparent; padding:12px 0 10px; color:var(--muted); font-size:12px; }
+    .tab[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+    .tab-panel { padding:20px 24px 24px; }
+    .status-line { justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--muted); font-size:11px; margin-bottom:11px; }
+    pre { margin:0; font:12px/1.85 ui-monospace,SFMono-Regular,Consolas,"Microsoft YaHei",monospace; white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2; }
+    .output { background:var(--subtle); border:1px solid var(--line); border-radius:8px; padding:16px; max-height:560px; overflow-y:auto; min-height:130px; }
+    .input-question { font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 17px; line-height:1.85; }
+    .source { border:1px solid var(--line); border-radius:8px; margin-top:9px; overflow:hidden; }
+    .source summary { padding:10px 12px; cursor:pointer; font-size:12px; background:var(--subtle); overflow-wrap:anywhere; }
+    .source-body { padding:12px; }
+    .source pre { margin-top:10px; max-height:350px; overflow:auto; }
+    .source-meta { font-size:11px; overflow-wrap:anywhere; }
+    .footer { font-size:11px; color:var(--muted); margin-top:18px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+    @media (min-width:1200px) { .history { position:sticky; top:18px; } }
+    @media (max-width:1050px) { .shell { padding:24px 22px; } .stats { gap:9px; } .stat { padding:13px; } .stat-value { font-size:25px; } .workspace { grid-template-columns:minmax(260px,30%) minmax(0,1fr); gap:13px; } .workers { gap:9px; } .worker { padding:13px; } .worker.active { padding-top:11px; } .detail-head { padding:19px 18px 15px; } .analysis { margin-left:18px; margin-right:18px; } .tabbar,.tab-panel { padding-left:18px; padding-right:18px; } .detail-notice { margin-left:18px; margin-right:18px; } }
+    @media (max-width:760px) { .shell { padding:20px 15px; } .topbar { align-items:flex-start; gap:15px; } .top-actions { gap:7px; } .refresh-time { display:none; } .stats { grid-template-columns:repeat(3,1fr); margin-bottom:20px; } .stat:nth-child(4),.stat:nth-child(5) { grid-column:auto; } .workers { grid-template-columns:repeat(2,1fr); } .workspace { grid-template-columns:1fr; } .job-list { max-height:330px; } .analysis-grid { grid-template-columns:1fr; } .analysis-item:nth-child(odd) { border-right:0; } .detail-title { font-size:17px; } .detail-title-row { flex-wrap:wrap; } .detail-empty { padding:60px 20px; } }
+    @media (max-width:430px) { .topbar { flex-direction:column; } .top-actions { justify-content:flex-start; width:100%; } .refresh-time { display:inline; margin-left:auto; } .stat { padding:11px; } .stat-label { font-size:11px; } .stat-value { font-size:23px; } .stat-note { font-size:10px; } .tabbar { gap:17px; } .detail-meta { gap:12px 18px; } }
+    @media (max-width:1050px) { .repo-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width:760px) { .briefing { padding:18px; } .briefing-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; } .briefing h2 { font-size:18px; } .repo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .capacity { gap:8px; } .section-title { flex-wrap:wrap; } }
+    @media (prefers-reduced-motion:no-preference) { .dot.live { animation:pulse 2s ease-in-out infinite; } @keyframes pulse { 50% { opacity:.35; } } }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true">S</div><div><h1>Scout</h1><p class="subtitle">开源调查工作台</p></div></div>
+    <div class="top-actions"><span id="runtimeBadge" class="badge"><span class="dot"></span><span id="runtimeLabel">正在连接</span></span><span id="refreshTime" class="tiny muted refresh-time">尚未同步</span><button id="refresh" type="button" class="button">刷新</button></div>
+  </header>
+  <div id="connectionError" class="notice error" role="alert" hidden></div>
+  <div id="warnings" class="notice warning" hidden></div>
+  <section class="panel briefing" aria-labelledby="briefingHeading">
+    <div class="section-title"><div><h2 id="briefingHeading">研究交班概览</h2><p class="briefing-copy">先看有没有继续运行，再看留下了多少值得实测的线索。</p></div><span id="activityWindow" class="badge">最近 15 分钟</span></div>
+    <div class="combined-capacity"><div><h3 class="stat-label">总在途任务 / 总配置槽位 · 搜索 + 复现</h3><p id="totalCapacityBreakdown" class="briefing-copy">等待两个流水线的运行状态</p><p id="totalCapacityNote" class="stat-note">只合计进程存活且心跳新鲜的在途任务；待复核结果不占槽位</p></div><strong id="totalCapacity" class="briefing-value">—</strong></div>
+    <div class="briefing-metrics">
+      <div><span class="stat-label">最近完成</span><strong id="recentCompleted" class="briefing-value">—</strong><span id="recentRate" class="stat-note">等待运行数据</span></div>
+      <div><span class="stat-label">分析线索 · 原始链末端</span><strong id="leafReviews" class="briefing-value">—</strong><span class="stat-note">含已分流任务；实际测试结果见下方复现面板</span></div>
+      <div><span class="stat-label">其中已有复现计划</span><strong id="plannedReviews" class="briefing-value">—</strong><span class="stat-note">计划尚未执行，不等于验证通过</span></div>
+      <div><span class="stat-label">最近失败</span><strong id="recentFailed" class="briefing-value">—</strong><span id="recentLatency" class="stat-note">含回答校验失败，非全为服务错误</span></div>
+    </div>
+    <div class="capacity"><span id="capacityLabel">搜索 / 反证槽位 —</span><progress id="capacityMeter" max="16" value="0" aria-label="搜索与反证并发槽位占用"></progress><strong id="capacityValue">—</strong></div>
+    <div class="briefing-foot"><span id="flowStatus">正在读取状态…</span><span id="lastCompletion">最近完成 —</span></div>
+    <p class="briefing-copy" style="margin-top:14px">待验证 ≠ 可提 PR。完成数与分析线索只统计搜索与反证；总在途任务包含复现流水线，实际测试结果见下方。</p>
+  </section>
+  <section id="deliveryPanel" class="panel delivery" aria-labelledby="deliveryHeading" hidden>
+    <div class="section-title"><div><h2 id="deliveryHeading">实际复现与修补</h2><p class="briefing-copy">独立执行流水线 · 不占用下方搜索槽位 · 本看板只读，不触发执行或提交 PR</p></div><span id="deliveryState" class="badge"></span></div>
+    <div class="briefing-metrics">
+      <div><span class="stat-label">复现流水线槽位</span><strong id="deliveryCapacity" class="briefing-value">—</strong><span id="deliveryActivity" class="stat-note">等待状态快照</span></div>
+      <div><span class="stat-label">CPU 容器上限</span><strong id="deliveryExecutionLimit" class="briefing-value">—</strong><span class="stat-note">执行限额，不是额外模型槽位</span></div>
+      <div><span class="stat-label">Owner 终审队列</span><strong id="deliveryReproduced" class="briefing-value">—</strong><span id="deliveryOwnerDistinct" class="stat-note">源码语义、重复项和官方测试由 owner 终审</span></div>
+      <div><span class="stat-label">复现流水线已报告 Token</span><strong id="deliveryTokens" class="briefing-value">—</strong><span class="stat-note">与搜索账本分开统计</span></div>
+    </div>
+    <div id="deliveryCounts" class="research-counts"></div>
+    <p id="deliveryTiming" class="tiny muted"></p>
+    <p class="briefing-copy">环境受限（ENVIRONMENT_BLOCKED）不等于缺少 GPU，也可能是依赖、CUDA / 构建、运行时或架构不兼容；具体原因见任务记录。</p>
+    <p class="briefing-copy">NO_BUG 是模型判断，须结合原因与测试证据阅读，不等于已证明没有缺陷。任何结果都不会自动创建 PR。</p>
+    <div class="section-title" style="margin-top:16px"><h3 class="tiny muted">最近复现任务</h3><span id="deliveryJobsNote" class="tiny muted">最多展示 20 项</span></div>
+    <div id="deliveryJobs" class="delivery-jobs"></div>
+  </section>
+  <section id="ownerPublicationsPanel" class="panel delivery" aria-labelledby="ownerPublicationsHeading" hidden>
+    <div class="section-title"><h2 id="ownerPublicationsHeading">Owner 记录的社区 PR 链接</h2><span id="ownerPublicationsCount" class="tiny muted"></span></div>
+    <p class="briefing-copy">独立于模型分析链和自动复现状态；与上方交付记录可能重叠，不相加。不是完整发表账本，不代表当前 CI、审查或合入状态；线索描述不是 PR 标题。</p>
+    <p id="ownerPublicationsScope" class="tiny muted"></p>
+    <div id="ownerPublicationsRows" class="delivery-jobs"></div>
+  </section>
+  <section id="deliveryGpuPanel" class="notice" aria-labelledby="deliveryGpuHeading" hidden>
+    <h3 id="deliveryGpuHeading" class="tiny">最近 GPU 测试记录 · 单模块适配</h3>
+    <p id="deliveryGpuTiming"></p><p id="deliveryGpuResult"></p><p id="deliveryGpuSource"></p><p id="deliveryGpuScope"></p>
+    <p>仅针对适配后的单模块测试，不等于上游集成验证或可提 PR；不计入在途任务。</p>
+  </section>
+  <section class="portfolio" aria-labelledby="portfolioHeading">
+    <div class="section-title"><h2 id="portfolioHeading">仓库产出分布</h2><span class="tiny muted">累计数据 · 点击查看该仓库最近记录</span></div>
+    <div id="repoCards" class="repo-grid"><div class="muted tiny">等待仓库统计…</div></div>
+  </section>
+  <details class="archive-stats"><summary>累计调用与 Token 账本（含历史测试，不作为 PR 产出数）</summary>
+  <section class="stats" aria-label="运行概览">
+    <div class="stat"><div class="stat-label">分析调用（含跟进及早期接通测试）</div><div class="stat-value" id="totalJobs">—</div><div class="stat-note" id="completedJobs">等待首轮同步</div></div>
+    <div class="stat"><div class="stat-label">正在分析</div><div class="stat-value" id="runningJobs">—</div><div class="stat-note" id="pendingJobs">—</div></div>
+    <div class="stat"><div class="stat-label">REVIEW 分析（非独立 PR 数）</div><div class="stat-value" id="reviewJobs">—</div><div class="stat-note" id="candidateRoots">待验证 · 非去重线索数</div></div>
+    <div class="stat"><div class="stat-label">已报告 Token</div><div class="stat-value" id="reportedTokens">—</div><div class="stat-note" id="tokenCoverage">仅统计 API 返回用量</div></div>
+    <div class="stat"><div class="stat-label">预留 Token</div><div class="stat-value" id="reservedTokens">—</div><div class="stat-note">本地预算记账 · 非实际用量</div></div>
+  </section>
+  </details>
+  <section id="researchPanel" class="panel research" aria-labelledby="researchHeading" hidden>
+    <div class="section-title"><h2 id="researchHeading">持续研究目标 / 待分析材料</h2><span id="researchPhase" class="badge"></span></div>
+    <p id="researchObjective" class="research-objective"></p>
+    <div id="researchCounts" class="research-counts"></div>
+    <details class="research-details"><summary>查看各仓库取材范围与扫描进度</summary><div id="researchGoals" class="research-goals"></div></details>
+    <details class="research-details" id="refillDetails" hidden><summary>查看取材耗时与等待原因</summary><div id="refillHealth" class="research-goals"></div></details>
+    <p id="researchTiming" class="tiny muted"></p>
+    <p id="researchError" class="tiny" hidden></p>
+    <p class="tiny muted">本地只读状态快照 · 不自动修改代码或运行 GPU 验证</p>
+  </section>
+  <section aria-labelledby="workersHeading">
+    <div class="section-title"><h2 id="workersHeading">搜索 / 反证槽位</h2><span id="runtimeMeta" class="tiny muted">正在读取实际并发配置</span></div>
+    <div id="workers" class="workers"></div>
+  </section>
+  <div class="workspace">
+    <section class="panel history" aria-labelledby="historyHeading">
+      <div class="panel-heading"><h2 id="historyHeading">任务历史</h2><span class="tiny muted">按创建时间倒序</span></div>
+      <div class="history-tools"><input id="search" class="search" type="search" placeholder="搜索仓库、任务或结论…" aria-label="搜索任务"><select id="stateFilter" aria-label="筛选任务状态"><option value="">全部状态</option><option value="RUNNING">正在分析 · RUNNING</option><option value="PENDING">等待中 · PENDING</option><option value="REVIEW">待验证 · REVIEW</option><option value="NO_LEAD">暂无发现 · NO_LEAD</option><option value="NEEDS_CONTEXT">缺少上下文 · NEEDS_CONTEXT</option><option value="FAILED">失败 · FAILED</option></select><span id="historyCount" class="history-count">0 个任务</span></div>
+      <div id="jobList" class="job-list"><div class="empty">正在读取任务…</div></div>
+    </section>
+    <section class="panel detail" aria-label="任务详情">
+      <div id="detailEmpty" class="empty detail-empty">选择一个任务，查看输入与分析结果</div>
+      <div id="detailContent" hidden>
+        <div class="detail-head"><div class="detail-title-row"><h2 id="detailTitle" class="detail-title"></h2><span id="detailState" class="badge"></span></div><div id="detailSubtitle" class="detail-subtitle"></div><dl id="detailMeta" class="detail-meta"></dl></div>
+        <div id="detailNotice" class="notice detail-notice" hidden></div>
+        <div id="detailError" class="notice error detail-notice" role="alert" hidden></div>
+        <section id="currentOwnerReview" class="analysis" aria-label="本任务 Owner 处置" hidden></section>
+        <section id="currentOwnerAdvice" class="analysis" aria-label="同文件 Owner 复核参考" hidden></section>
+        <div id="analysis" class="analysis" hidden></div>
+        <section id="relatedWorkScope" class="analysis" aria-label="相关工作查询范围" hidden></section>
+        <div class="tabbar" role="tablist" aria-label="任务内容"><button type="button" class="tab" id="tabAnswer" role="tab" aria-selected="true" aria-controls="answerPanel" data-panel="answerPanel">模型回答</button><button type="button" class="tab" id="tabSources" role="tab" aria-selected="false" aria-controls="sourcesPanel" data-panel="sourcesPanel" tabindex="-1">输入资料</button><button type="button" class="tab" id="tabPrompt" role="tab" aria-selected="false" aria-controls="promptPanel" data-panel="promptPanel" tabindex="-1">输入提示词</button></div>
+        <div id="answerPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabAnswer"><div class="status-line"><span id="answerStatus"></span><span id="answerMeta" class="mono"></span></div><pre id="answer" class="output" tabindex="0" aria-label="模型回答文本"></pre></div>
+        <div id="sourcesPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabSources" hidden><div class="tiny muted">用户问题 / 任务目标</div><p id="question" class="input-question"></p><div id="packetMeta" class="source-meta muted"></div><div id="sources"></div><details class="source"><summary>完整公开资料包（JSON）</summary><div class="source-body"><pre id="packetText" tabindex="0"></pre></div></details></div>
+        <div id="promptPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabPrompt" hidden><p id="promptNote" class="tiny muted" style="margin-bottom:12px"></p><pre id="prompt" class="output" tabindex="0" aria-label="输入提示词"></pre></div>
+      </div>
+    </section>
+  </div>
+  <footer class="footer"><span>只读观察 · REVIEW 表示待验证线索，不代表已验证或可提交 PR</span><span id="pollStatus">可见时每 2 秒同步</span></footer>
+</main>
+<script>
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const labels = {RUNNING:"正在分析",PENDING:"等待中",REVIEW:"待验证",NO_LEAD:"暂无发现",NEEDS_CONTEXT:"缺少上下文",FAILED:"失败",STOPPED:"已停止",COOLDOWN:"冷却中"};
+  const knownStates = new Set(Object.keys(labels));
+  const stageLabels = {source_audit:"源码初查",issue_triage:"Issue 初筛",source_followup:"反证 / 源码复核",reproduction_plan:"复现计划（未执行）"};
+  const phaseLabels = {REFILLING:"补充材料中",READY:"材料已就绪",WAITING_FOR_NEW_EVIDENCE:"等待新证据",BACKOFF:"退避等待",STOPPED:"已停止"};
+  const stageLabel = stage => stageLabels[stage] || plain(stage) || "独立分析（历史任务）";
+  const modelFields = [["hypothesis","发现 / 假设"],["baseline","现有基线"],["next_check","下一步验证"],["duplicate_risk","重复风险"],["uncertainty","不确定性"],["knowledge_suggestion","可复用知识建议"]];
+  let state = null, selectedId = null, detail = null, timer = null, busy = false, refreshQueued = false;
+  let detailSignature = "", analysisSignature = "", packetSignature = "", lastGoodAt = null, detailNeedsRefresh = false;
+  let detailObservedAt = 0;
+  const number = n => n != null && Number.isFinite(Number(n)) ? new Intl.NumberFormat("zh-CN").format(Number(n)) : "—";
+  const compact = n => n == null || !Number.isFinite(Number(n)) ? "—" : new Intl.NumberFormat("zh-CN", {notation:"compact",maximumFractionDigits:1}).format(Number(n));
+  const plain = value => value == null ? "" : typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const date = value => {
+    if (value == null || value === "") return null;
+    const numeric = typeof value === "number" || /^\d+(\.\d+)?$/.test(String(value));
+    const result = new Date(numeric ? Number(value) * (Number(value) < 1e12 ? 1000 : 1) : value);
+    return Number.isNaN(result.getTime()) ? null : result;
+  };
+  const time = (value, full = false) => {
+    const d = date(value);
+    return d ? new Intl.DateTimeFormat("zh-CN", full ? {month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false} : {hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(d) : "—";
+  };
+  const duration = value => {
+    if (value == null || !Number.isFinite(Number(value))) return "—";
+    const seconds = Math.max(0, Math.floor(Number(value)));
+    if (seconds < 60) return seconds + " 秒";
+    if (seconds < 3600) return Math.floor(seconds / 60) + " 分 " + seconds % 60 + " 秒";
+    return Math.floor(seconds / 3600) + " 时 " + Math.floor(seconds % 3600 / 60) + " 分";
+  };
+  function node(tag, className, text) {
+    const result = document.createElement(tag);
+    if (className) result.className = className;
+    if (text != null) result.textContent = plain(text);
+    return result;
+  }
+  function text(id, value) { $(id).textContent = plain(value); }
+  function badge(value, target) {
+    const result = target || node("span");
+    result.className = "badge " + (knownStates.has(value) ? value.toLowerCase() : "");
+    result.textContent = (labels[value] || value || "未知") + (value === "REVIEW" ? " · REVIEW" : "");
+    return result;
+  }
+  function safeLink(url, label) {
+    try {
+      const parsed = new URL(url);
+      if (!["https:","http:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error("unsupported URL");
+      const link = node("a", "", label || url);
+      link.href = parsed.href; link.target = "_blank"; link.rel = "noopener noreferrer";
+      return link;
+    } catch (_) { return node("span", "muted", label || url || "未提供链接"); }
+  }
+  function setNotice(id, content, kind) {
+    const el = $(id); el.hidden = !content; el.textContent = content || "";
+    if (kind !== undefined) el.className = "notice detail-notice " + kind;
+  }
+  // Old servers have no cache metadata. New servers explicitly distinguish
+  // response receipt from the last successful historical/liveness observation.
+  const snapshotFresh = () => state.snapshot == null || state.snapshot.stale === false;
+  const hasLiveStatus = () => Object.prototype.hasOwnProperty.call(state, "live_status");
+  const liveFresh = () => hasLiveStatus() ? state.live_status?.stale === false : snapshotFresh();
+  const runtimeData = () => (hasLiveStatus() ? state.live_status?.runtime : state.runtime) || {};
+  const researchData = () => hasLiveStatus() ? state.live_status?.research : state.research;
+  const deliveryData = () => hasLiveStatus() ? state.live_status?.delivery : state.delivery;
+  const runtimeFresh = () => liveFresh() && (!hasLiveStatus() || state.live_status?.runtime != null);
+  const observationTime = () => state.snapshot?.served_at ?? state.now;
+  const runtimeHeartbeatFresh = runtime => {
+    const age = Number(observationTime()) - Number(runtime.heartbeat_at);
+    return typeof runtime.heartbeat_at === "number" && age >= 0 && age <= 180;
+  };
+  const providerRecoveryPending = runtime => runtime.state === "RUNNING" && Number.isInteger(runtime.provider_error_cycles) && runtime.provider_error_cycles > 0;
+  function renderBriefing() {
+    const activity = state.activity || {}, runtime = runtimeData(), research = researchData() || {};
+    const counts = state.summary?.counts || {}, limit = Math.max(1, Math.min(100, Number(runtime.concurrency) || 4));
+    const heartbeatFresh = runtimeHeartbeatFresh(runtime);
+    const live = runtimeFresh() && runtime.alive === true && heartbeatFresh && !["STOPPED", "OFFLINE"].includes(runtime.state);
+    const occupied = live ? Math.max(0, Number(runtime.active ?? (snapshotFresh() ? counts.RUNNING : 0)) || 0) : 0;
+    const delivery = deliveryData() && typeof deliveryData() === "object" && !Array.isArray(deliveryData()) ? deliveryData() : null;
+    const deliveryLimit = Math.max(0, Number(delivery?.concurrency) || 0);
+    const deliveryLive = liveFresh() && delivery?.alive === true && delivery.heartbeat_fresh === true && !["STOPPED", "OFFLINE"].includes(delivery.state);
+    const deliveryOccupied = deliveryLive ? Math.max(0, Number(delivery.active) || 0) : 0;
+    text("totalCapacity", (runtimeFresh() ? number(occupied + deliveryOccupied) : "—") + " / " + number(limit + deliveryLimit));
+    text("totalCapacityBreakdown", "搜索 " + (live ? number(occupied) : "未确认") + " / " + number(limit) + " · 复现 " + (delivery ? (deliveryLive ? number(deliveryOccupied) : "未确认") + " / " + number(deliveryLimit) : "暂无状态"));
+    text("totalCapacityNote", (!live || (delivery && !deliveryLive) ? "仅合计已确认在途任务；离线或心跳过期部分不计入占用。" : "进程存活且心跳新鲜。") + "待复核结果不占槽位；CPU 容器与 GPU 设备不另加槽位。");
+    text("recentCompleted", number(activity.completed));
+    text("recentRate", activity.completed_per_minute == null ? "等待运行数据" : Number(activity.completed_per_minute).toFixed(1) + " 次 / 分钟（含失败）");
+    text("leafReviews", number(activity.review_leaves));
+    text("plannedReviews", number(activity.reproduction_leaves));
+    text("recentFailed", number(activity.failed));
+    text("recentLatency", activity.average_elapsed_seconds == null ? "含回答校验失败，非全为服务错误" : "平均耗时 " + duration(activity.average_elapsed_seconds) + " · 含回答校验失败");
+    text("activityWindow", activity.observed_seconds == null ? "最近 15 分钟" : "统计窗口 " + duration(activity.observed_seconds));
+    text("capacityLabel", "搜索 / 反证槽位 " + occupied + " / " + limit);
+    text("capacityValue", live ? Math.round(100 * occupied / limit) + "%" : "未确认在线");
+    $("capacityMeter").max = limit; $("capacityMeter").value = occupied;
+    const queueEmpty = snapshotFresh() ? !counts.PENDING : runtime.budget_admission?.status === "NO_PENDING_JOB";
+    let flow = snapshotFresh() ? "运行中 · 已排队 " + number(counts.PENDING || 0) + " 个任务" : "运行中 · " + number(occupied) + " 个调用在途；历史统计更新中";
+    if (!runtimeFresh()) flow = hasLiveStatus() ? "当前运行状态不可用 · 等待新采样" : "保存快照已过期 · 不把历史状态当作实时运行";
+    else if (!runtime.alive) flow = "Scout 离线 · 当前显示已保存的记录";
+    else if (!heartbeatFresh) flow = "心跳待确认 · 不把保存状态当作实时运行";
+    else if (runtime.state === "COOLDOWN") flow = "服务退避中 · 冷却至 " + time(runtime.cooldown_until);
+    else if (runtime.state !== "RUNNING") flow = "进程状态：" + (labels[runtime.state] || runtime.state || "未知");
+    else if (providerRecoveryPending(runtime)) flow = "上次服务调用失败 · 恢复尚未确认；空队列不代表服务已恢复";
+    else if (queueEmpty && research.phase === "REFILLING") flow = "正在补充源码材料 · 暂无排队任务，空槽不代表模型限流";
+    else if (!occupied && queueEmpty) flow = "等待新材料 · 进程仍在线";
+    if (live && runtime.state === "RUNNING" && runtime.commit_paused === true) {
+      flow += " · Windows 提交内存保护暂停新调用";
+    }
+    if (state.stop_control?.present === true) {
+      flow += !runtimeFresh() ? " · 已请求停止，在途状态待确认" : runtime.alive ? " · 已请求停止，等待在途调用结束" : " · STOP 阻止重新启动；检查原因后再手动恢复";
+      if (typeof state.stop_control.reason === "string") flow += "：" + state.stop_control.reason;
+    }
+    text("flowStatus", flow);
+    text("lastCompletion", "最近完成 " + time(activity.last_completion, true));
+    const repos = Array.isArray(activity.repos) ? activity.repos : [];
+    $("repoCards").replaceChildren(...(repos.length ? repos.map(repo => {
+      const card = node("button", "repo-card"), name = plain(repo.repo), parts = name.split("/");
+      card.type = "button"; card.title = name + " · 查看最近记录";
+      card.append(node("div", "repo-name", parts.at(-1) || "未标记仓库"), node("div", "repo-org", parts.slice(0,-1).join("/")), node("div", "repo-count", "待验证 " + number(repo.review_leaves) + " · 复现计划 " + number(repo.reproduction_leaves)), node("div", "repo-detail", "运行 " + number(repo.running) + " / 排队 " + number(repo.pending) + " · 完成 " + number(repo.completed)), node("div", "repo-detail", "失败 " + number(repo.failed) + " · " + compact(repo.reported_tokens) + " tokens"));
+      card.addEventListener("click", () => { $("search").value = name; $("stateFilter").value = ""; renderHistory(); $("historyHeading").scrollIntoView({block:"start"}); });
+      return card;
+    }) : [node("div", "muted tiny", "仓库汇总尚未提供，请等待看板服务更新。") ]));
+  }
+  function renderResearch() {
+    const research = researchData();
+    $("researchPanel").hidden = !research || typeof research !== "object";
+    if (!research || typeof research !== "object") return;
+    text("researchObjective", research.objective || "未提供研究目标");
+    const goals = (Array.isArray(research.goals) ? research.goals : []).filter(goal => goal && typeof goal === "object");
+    const issueCoverageLabels = {OLDER_WINDOW_PENDING:"旧 Issue 分页待续",PAGE_LIMIT_UNRESOLVED:"Issue 分页覆盖未确认"};
+    const unfinishedIssues = goals.some(goal => Object.hasOwn(issueCoverageLabels, goal.issue_search_coverage));
+    const phaseLabel = research.phase === "WAITING_FOR_NEW_EVIDENCE" && unfinishedIssues
+      ? "本轮暂无新任务 · Issue 扫描尚未完成" : (phaseLabels[research.phase] || research.phase || "未知阶段");
+    text("researchPhase", phaseLabel + (research.phase ? " · " + research.phase : ""));
+    const counts = ["待分析缓冲 " + number(research.queued) + " / " + number(research.queue_target), "取材并发 " + number(research.context_workers || 1), "发现任务入队 " + number(research.discovery_created), "跟进任务入队 " + number(research.followups_created), "已排队源码窗口（累计） " + number(research.scanned_sources)];
+    $("researchCounts").replaceChildren(...counts.map(value => node("span", "", value)));
+    $("researchGoals").replaceChildren(...goals.map(goal => {
+      const details = [plain(goal.repo), "源码窗口入队 " + number(goal.scanned_sources),
+        "范围文件 " + number(goal.available_sources), "Issue 页 " + number(goal.issue_page)];
+      const revision = goal.last_sweep_commit;
+      if (typeof revision === "string" && /^[0-9a-f]{40}$/.test(revision)) {
+        details.push("最近扫完 " + revision.slice(0, 12));
+      }
+      if (Object.hasOwn(issueCoverageLabels, goal.issue_search_coverage)) {
+        details.push(issueCoverageLabels[goal.issue_search_coverage]);
+      }
+      return node("span", "", details.join(" · "));
+    }));
+    const refills = Array.isArray(research.refill_health) ? research.refill_health : [];
+    const refillLabels = {FETCHING:"正在取材",ERROR_BACKOFF:"请求失败后退避",RETRY_WAIT:"等待再检查",ELIGIBLE:"可再次取材"};
+    const outcomeLabels = {ERROR:"请求失败",NEW_EVIDENCE:"已入队新材料",CURSOR_ADVANCED:"扫描位置前进",NO_NEW_EVIDENCE:"本轮未入队新证据"};
+    $("refillDetails").hidden = !refills.length;
+    $("refillHealth").replaceChildren(...refills.filter(row => row && typeof row === "object").map(row => node("span", "", plain(row.repo) + " · " + (refillLabels[row.state] || plain(row.state)) + (row.state === "FETCHING" ? " " + number(row.elapsed_seconds) + "s" : row.retry_in_seconds != null ? " · " + number(row.retry_in_seconds) + "s 后重查" : "") + (row.last_outcome ? " · 上轮：" + (outcomeLabels[row.last_outcome] || plain(row.last_outcome)) + " " + number(row.last_duration_seconds) + "s" : "") + (row.error_code ? " · " + plain(row.error_code) : ""))));
+    text("researchTiming", "快照更新 " + time(research.updated_at, true) + (research.next_scan_at ? " · 下次扫描 " + time(research.next_scan_at, true) : ""));
+    $("researchError").hidden = !research.last_error;
+    text("researchError", research.last_error ? "研究采集错误：" + plain(research.last_error) : "");
+  }
+  function renderDelivery() {
+    const gpu = state.delivery_gpu;
+    $("deliveryGpuPanel").hidden = !gpu || typeof gpu !== "object" || Array.isArray(gpu) || !Object.keys(gpu).length;
+    if (!$("deliveryGpuPanel").hidden) {
+      const recorded = date(gpu.at), age = recorded ? Number(state.now) - recorded.getTime() / 1000 : NaN;
+      text("deliveryGpuTiming", (Number.isFinite(age) && age >= 0 ? "记录于 " + time(gpu.at, true) + " · " + duration(age) + "前" : "记录时间待确认") + " · 历史结果，不代表正在执行");
+      text("deliveryGpuResult", "退出码 " + number(gpu.baseline_exit) + " → " + number(gpu.candidate_exit) + " · 测试数 " + number(gpu.tests_run) + " · 资源清理：" + (gpu.cleanup_ok === true ? "已确认" : gpu.cleanup_ok === false ? "未完成" : "待确认"));
+      text("deliveryGpuSource", "仓库 " + plain(gpu.repo) + " · 线索 " + plain(gpu.lead_id) + " · GPU " + plain(gpu.gpu_uuid));
+      text("deliveryGpuScope", "测试范围：" + (plain(gpu.scope) || "适配后的单模块测试"));
+    }
+    const delivery = deliveryData();
+    $("deliveryPanel").hidden = !delivery || typeof delivery !== "object" || Array.isArray(delivery);
+    if ($("deliveryPanel").hidden) return;
+    const deliveryLabels = {PENDING:"排队",GENERATING:"生成测试",TESTING:"执行测试",REPAIRING:"修补中",REVIEWING:"旧版复核中",OWNER_REVIEW_REQUIRED:"A/B 已复现 · 待 owner 终审",PR_OPEN:"关联 PR 的候选记录",GPU_REVIEW_REQUIRED:"GPU 测试已生成 · 尚未执行",REPRODUCED:"旧失败 / 新通过 · 待复核",NO_BUG:"模型判定无缺陷",ENVIRONMENT_BLOCKED:"环境受限",INCONCLUSIVE:"未得结论",FAILED:"失败"};
+    const counts = delivery.counts && typeof delivery.counts === "object" ? delivery.counts : {};
+    const live = liveFresh() && delivery.alive === true && delivery.heartbeat_fresh === true && delivery.state !== "STOPPED";
+    const status = !liveFresh() ? "快照待更新" : !delivery.alive ? (delivery.state === "STOPPED" ? "已停止" : "进程离线") : !delivery.heartbeat_fresh ? "心跳待确认" : delivery.state === "STOPPED" ? "已停止" : "运行中";
+    $("deliveryState").className = "badge" + (live ? " running" : "");
+    text("deliveryState", status);
+    text("deliveryCapacity", (live ? number(delivery.active) : "—") + " / " + number(delivery.concurrency));
+    text("deliveryActivity", live ? "排队 " + number(counts.PENDING || 0) + " 项 · 与搜索槽位分开" : "以下为保存状态，不代表正在执行");
+    text("deliveryExecutionLimit", number(delivery.execution_concurrency));
+    text("deliveryReproduced", number(delivery.owner_actionable ?? delivery.owner_ready ?? counts.OWNER_REVIEW_REQUIRED ?? counts.REPRODUCED ?? 0));
+    const distinct = Number(delivery.owner_distinct_displayed), duplicates = Number(delivery.owner_exact_duplicates_seen);
+    const reviewedMerged = Number(delivery.owner_reviewed_merged || 0);
+    text("deliveryOwnerDistinct", Number.isFinite(distinct) && Number.isFinite(duplicates)
+      ? "快照展示 " + number(distinct) + " 组待审项 · " + number(duplicates) + " 条同补丁合并展示 · " + number(reviewedMerged) + " 条已核对合入；原记录保留"
+      : "源码语义、重复项和官方测试由 owner 终审");
+    text("deliveryTokens", compact(delivery.reported_tokens));
+    $("deliveryTokens").title = number(delivery.reported_tokens);
+    $("deliveryCounts").replaceChildren(...Object.entries(deliveryLabels).map(([key,label]) => node("span", "", label + " " + number(counts[key] || 0))));
+    const publications = delivery.publications;
+    if (publications && Number.isInteger(publications.distinct_prs) && publications.distinct_prs >= 0) {
+      const distinct = node("span", "", "社区 PR（按链接去重） " + number(publications.distinct_prs));
+      distinct.title = "记录中的 PR 链接，不代表当前仍开放、CI 通过或已合入";
+      $("deliveryCounts").append(distinct);
+      if (publications.unverified_links) $("deliveryCounts").append(node("span", "", "待核对 PR 记录 " + number(publications.unverified_links)));
+    }
+    text("deliveryTiming", (delivery.pid ? "PID " + plain(delivery.pid) + " · " : "") + "心跳 " + time(delivery.heartbeat_at, true));
+    const jobs = Array.isArray(delivery.jobs) ? delivery.jobs.filter(job => job && typeof job === "object" && !Array.isArray(job)).slice(0,20) : [];
+    text("deliveryJobsNote", "最近 " + jobs.length + " 项 · 最多 20 项");
+    $("deliveryJobs").replaceChildren(...(jobs.length ? jobs.map(job => {
+      const row = node("article", "delivery-job"), top = node("div", "job-row-top");
+      const tone = job.state === "FAILED" ? " failed" : ["OWNER_REVIEW_REQUIRED","REPRODUCED","ENVIRONMENT_BLOCKED","INCONCLUSIVE"].includes(job.state) ? " review" : "";
+      top.append(node("span", "job-repo", job.repo || "未标记仓库"), node("span", "badge" + tone, (deliveryLabels[job.state] || plain(job.state) || "未知状态") + " · " + plain(job.state)));
+      row.append(top, node("div", "job-name", job.title || job.id || "未命名任务"), node("div", "tiny muted", "更新 " + time(job.updated_at, true) + " · 测试数 " + number(job.tests_run) + " · 退出码 " + number(job.baseline_exit) + " → " + number(job.candidate_exit)));
+      row.append(node("p", "tiny delivery-reason", job.reason || (job.state === "NO_BUG" ? "未提供原因；仅有模型判断，尚无无缺陷证明。" : "未提供原因 / 测试说明。")));
+      const native = job.owner_native_summary;
+      if (native && typeof native === "object" && !Array.isArray(native)) {
+        const lines = [];
+        for (const [key, label] of [["status", "记录结论"], ["discrimination", "对照结果"], ["claim_scope", "适用范围"], ["next_action", "下一步"]]) {
+          if (typeof native[key] !== "string" || !native[key].trim()) continue;
+          const value = native[key].trim(), suffix = " [truncated]";
+          lines.push(label + "：" + (value.length <= 512 ? value : value.slice(0, 512 - suffix.length) + suffix));
+        }
+        if (lines.length) {
+          const evidence = node("section", "tiny delivery-reason");
+          evidence.append(node("div", "muted", "Owner 原生验证摘要 · 历史记录，非 CI 或自动发布资格"));
+          if (typeof native.candidate_commit === "string" && /^[a-f0-9]{40}$/.test(native.candidate_commit)) lines.push("候选提交：" + native.candidate_commit);
+          evidence.append(node("div", "", lines.join("\n")));
+          row.append(evidence);
+        }
+      }
+      if (/^[a-f0-9]{24}$/.test(job.source_job_id || "")) {
+        const link = node("button", "button delivery-link", "查看搜索来源任务"); link.type = "button";
+        link.addEventListener("click", () => selectJob(job.source_job_id)); row.append(link);
+      }
+      return row;
+    }) : [node("div", "empty", "暂无实际复现任务记录")]));
+  }
+  function renderOwnerPublications() {
+    const value = state.owner_publications;
+    const valid = value && typeof value === "object" && !Array.isArray(value) && Number.isInteger(value.distinct_recorded_prs) && value.distinct_recorded_prs > 0;
+    $("ownerPublicationsPanel").hidden = !valid;
+    $("ownerPublicationsRows").replaceChildren();
+    if (!valid) return;
+    const rows = (Array.isArray(value.rows) ? value.rows : []).filter(row => row && typeof row.repo === "string" && typeof row.url === "string" && /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/[1-9][0-9]*$/.test(row.url) && row.url.split("/").slice(3,5).join("/").toLowerCase() === row.repo.toLowerCase()).slice(0,20);
+    text("ownerPublicationsCount", "当前记录范围内去重 " + number(value.distinct_recorded_prs) + " 个链接");
+    text("ownerPublicationsScope", "按已知仓库读取，每仓库最多 24 个链接；展示 " + rows.length + " 项，最多 20 项。不是新增 PR 计数。");
+    $("ownerPublicationsRows").replaceChildren(...rows.map(row => {
+      const item = node("article", "delivery-job");
+      const link = node("a", "button delivery-link", row.repo + " #" + row.url.split("/").at(-1));
+      link.href = row.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+      const hypothesis = typeof row.prior_hypothesis === "string" ? row.prior_hypothesis.slice(0,200) : "";
+      item.append(link, node("p", "tiny delivery-reason", hypothesis));
+      return item;
+    }));
+  }
+  function renderOverview() {
+    const summary = state.summary || {}, counts = summary.counts || {}, runtime = runtimeData();
+    const count = key => Number(counts[key] || 0);
+    text("totalJobs", number(summary.total_jobs ?? state.jobs.length));
+    text("completedJobs", "已结束 " + number((summary.total_jobs ?? state.jobs.length) - count("RUNNING") - count("PENDING")) + " · 失败 " + number(count("FAILED")));
+    const running = Number.isInteger(runtime.active) && runtime.active >= 0 ? runtime.active : snapshotFresh() ? count("RUNNING") : null;
+    text("runningJobs", runtimeFresh() && runtime.alive === true && running != null ? number(running) : "—"); text("pendingJobs", (snapshotFresh() ? "排队等待 " : "历史排队 ") + number(count("PENDING")) + " 个任务");
+    text("reviewJobs", number(count("REVIEW"))); text("reportedTokens", compact(summary.reported_tokens));
+    text("candidateRoots", summary.candidate_roots == null ? "待验证 · 非去重线索数" : number(summary.candidate_roots) + " 条候选链 · 非去重线索数");
+    $("reportedTokens").title = number(summary.reported_tokens);
+    text("reservedTokens", compact(summary.reserved_tokens)); $("reservedTokens").title = number(summary.reserved_tokens);
+    text("tokenCoverage", "已知用量 " + number(summary.usage_known_jobs || 0) + " 个任务");
+    const isAlive = runtime.alive === true;
+    const runtimeState = isAlive ? runtime.state : "STOPPED";
+    const recoveryPending = isAlive && runtimeHeartbeatFresh(runtime) && providerRecoveryPending(runtime);
+    $("runtimeBadge").className = "badge " + (!runtimeFresh() ? "" : runtimeState === "COOLDOWN" || recoveryPending ? "cooldown" : isAlive ? "running" : "");
+    text("runtimeLabel", !runtimeFresh() ? (hasLiveStatus() ? "当前运行状态不可用，等待新采样" : "快照已过期，运行状态待确认") : recoveryPending ? "服务恢复待确认" : isAlive ? (runtimeState === "RUNNING" ? (running || snapshotFresh() && count("PENDING") ? "进程运行中" : "运行中 · 等待新材料") : labels[runtimeState] || runtimeState || "运行中") : "守护进程未运行");
+    $("runtimeBadge").firstElementChild.className = "dot" + (runtimeFresh() && isAlive && runtimeState === "RUNNING" && !recoveryPending ? " live" : "");
+    const runtimeParts = ["搜索 / 反证并发上限 " + (runtime.concurrency ?? "—"), "心跳 " + time(runtime.heartbeat_at)];
+    if (runtime.queue_policy === "review_weighted") runtimeParts.push("调度偏好：发现 3 / 复核 3 / 复现计划 2，空位借用");
+    if (runtime.pid) runtimeParts.unshift("PID " + runtime.pid);
+    if (runtimeState === "COOLDOWN") runtimeParts.push("冷却至 " + time(runtime.cooldown_until));
+    if (recoveryPending) runtimeParts.push("最近服务恢复待确认 · 准入上限 " + number(runtime.admission_limit));
+    const collectionTime = researchData()?.updated_at || state.feed?.at;
+    if (collectionTime) runtimeParts.push("采集 " + time(collectionTime));
+    text("runtimeMeta", runtimeParts.join(" · "));
+    const feedErrors = (state.feed?.errors || []).map(error => "资料采集：" + plain(error));
+    const warnings = [...((hasLiveStatus() ? state.live_status?.warnings : state.warnings) || []).map(plain), ...feedErrors];
+    if (!snapshotFresh()) warnings.push("历史快照已过期，采样距今 " + duration(state.snapshot?.age_seconds) + (state.snapshot?.refresh_failed ? "；刷新失败，保留上次数据。" : "；正在更新。") + "保存的 RUNNING 和资源采样不是当前状态。");
+    const workerCount = Math.max(1, Math.min(100, Number(runtime.concurrency) || 4));
+    if (runtimeFresh() && running > workerCount) warnings.push("运行任务超过配置槽位；请检查是否有遗留状态，其他任务可在历史中查看。");
+    if (runtimeFresh() && !isAlive && count("RUNNING")) warnings.push("守护进程未运行，RUNNING 为保存状态，任务可能已中断。");
+    setNotice("warnings", warnings.join("\n"));
+    const detailsFresh = snapshotFresh() && (!hasLiveStatus() || state.runtime?.pid === runtime.pid);
+    const active = detailsFresh && isAlive ? state.jobs.filter(job => job.state === "RUNNING").sort((a,b) => (date(a.started)?.getTime() || 0) - (date(b.started)?.getTime() || 0)).slice(0, running ?? workerCount) : [];
+    const workerNodes = [];
+    for (let i = 0; i < workerCount; i++) {
+      const job = active[i], worker = node("button", "worker" + (job ? " active" : ""));
+      worker.type = "button"; worker.disabled = !job;
+      const top = node("div", "worker-top"); top.append(node("span", "worker-label", "WORKER " + String(i + 1).padStart(2,"0")), job ? badge(job.state) : node("span", "badge", detailsFresh ? "空闲" : "未确认"));
+      worker.append(top, node("div", "worker-name", job ? job.name : detailsFresh ? "等待新任务" : "等待快照更新"), node("div", "worker-info", job ? (job.repo || "公开源码") + " · " + stageLabel(job.stage) + " · " + duration(job.elapsed_seconds) : !detailsFresh ? "任务详情等待历史快照更新；当前在途数量见上方" : isAlive ? "任务分配后自动显示" : "守护进程未运行"));
+      if (job) { worker.title = job.name; worker.addEventListener("click", () => selectJob(job.id)); }
+      workerNodes.push(worker);
+    }
+    $("workers").replaceChildren(...workerNodes);
+    text("workersHeading", "搜索 / 反证槽位 · " + workerCount + " 并发");
+    text("refreshTime", "请求成功 " + time(lastGoodAt) + (hasLiveStatus() ? " · 状态采样 " + time(state.live_status?.observed_at) : "") + " · 数据采样 " + time(state.now) + (snapshotFresh() ? "" : "（已过期）"));
+    renderBriefing();
+    renderResearch();
+    renderDelivery();
+    renderOwnerPublications();
+    renderHistory();
+  }
+  function renderHistory() {
+    if (!state) return;
+    const query = $("search").value.trim().toLocaleLowerCase(), filter = $("stateFilter").value;
+    const jobs = state.jobs.filter(job => (!filter || job.state === filter) && (!query || [job.id, job.name, job.repo, job.title, job.error, job.stage, stageLabel(job.stage)].some(value => plain(value).toLocaleLowerCase().includes(query)))).sort((a,b) => (date(b.created)?.getTime() || 0) - (date(a.created)?.getTime() || 0));
+    text("historyCount", jobs.length + " / " + state.jobs.length);
+    const rows = jobs.map(job => {
+      const row = node("button", "job-row" + (job.id === selectedId ? " selected" : ""));
+      row.type = "button"; row.setAttribute("aria-pressed", String(job.id === selectedId));
+      const top = node("div", "job-row-top"); top.append(node("span", "job-repo", job.repo || job.name), badge(job.state));
+      const meta = node("div", "job-meta"); meta.append(node("span", "", time(job.created, true)), node("span", "", job.usage?.total_tokens != null ? compact(job.usage.total_tokens) + " tokens" : job.state === "RUNNING" ? duration(job.elapsed_seconds) : "用量未知"));
+      row.append(top, node("div", "job-name", job.title || job.name || job.id), node("div", "tiny muted", stageLabel(job.stage)), meta);
+      row.addEventListener("click", () => selectJob(job.id)); return row;
+    });
+    $("jobList").replaceChildren(...(rows.length ? rows : [node("div", "empty", state.jobs.length ? "没有匹配的任务" : "暂无任务，等待采集结果")]));
+  }
+  function selectJob(id, updateHash = true) {
+    if (!/^[a-f0-9]{24}$/.test(id || "")) return;
+    if (updateHash) history.replaceState(null, "", "#job=" + id);
+    if (selectedId !== id) {
+      selectedId = id; detail = null; detailSignature = ""; analysisSignature = ""; packetSignature = ""; detailNeedsRefresh = true;
+      $("detailContent").hidden = true; $("detailEmpty").hidden = false; text("detailEmpty", "正在读取任务详情…");
+      renderHistory();
+    }
+    requestRefresh();
+  }
+  function renderAnalysis(analysis) {
+    const signature = JSON.stringify(analysis);
+    if (signature === analysisSignature) return;
+    analysisSignature = signature;
+    $("analysis").hidden = !analysis || typeof analysis !== "object";
+    if (!analysis || typeof analysis !== "object") { $("analysis").replaceChildren(); return; }
+    const decisionLabels = {lead:"发现线索 · 待验证",no_lead:"暂无可行动线索",needs_context:"需要更多上下文"};
+    const heading = node("div", "analysis-heading", "结构化结论 · " + (decisionLabels[analysis.decision] || analysis.decision || "模型分析"));
+    const grid = node("div", "analysis-grid");
+    modelFields.forEach(([key,label]) => {
+      if (analysis[key] == null) return;
+      const field = node("div", "analysis-item"); field.append(node("div", "analysis-label", label), node("div", "analysis-text", analysis[key] || "未提供")); grid.append(field);
+    });
+    const evidence = node("div", "evidence"); evidence.append(node("div", "analysis-label", "引用证据 · 引文仅作为模型结论的来源线索"));
+    const refs = Array.isArray(analysis.evidence) ? analysis.evidence : [];
+    refs.forEach((ref, i) => {
+      const item = node("div", "evidence-item"); item.append(safeLink(ref.url, (i + 1) + ". " + (ref.url || "未提供链接")), node("blockquote", "", ref.quote || "未提供引文")); evidence.append(item);
+    });
+    if (!refs.length) evidence.append(node("p", "tiny muted", "未提供引用证据"));
+    $("analysis").replaceChildren(heading, grid, evidence);
+  }
+  function renderRelatedWorkScope(packet, analysis) {
+    const panel = $("relatedWorkScope");
+    panel.replaceChildren();
+    panel.hidden = !analysis || analysis.decision !== "lead" || !packet || typeof packet !== "object" || Array.isArray(packet);
+    if (panel.hidden) return;
+    const clip = (value, limit) => value.length <= limit ? value : value.slice(0, limit) + " [truncated]";
+    const title = typeof analysis.title === "string" ? analysis.title.trim() : "";
+    let priorTitle = "";
+    if (typeof packet.untrusted_prior_analysis === "string" && packet.untrusted_prior_analysis.length <= 2500) {
+      try {
+        const prior = JSON.parse(packet.untrusted_prior_analysis);
+        if (prior && !Array.isArray(prior) && typeof prior.title === "string") priorTitle = prior.title.trim();
+      } catch (_) { /* Clipped or legacy prose is unavailable, not a matching title. */ }
+    }
+    const queries = [], seen = new Set();
+    const sources = Array.isArray(packet.sources) ? packet.sources : [];
+    for (const source of sources.slice(0,64)) {
+      if (!source || typeof source.search_query !== "string" || !source.search_query.trim()) continue;
+      const query = source.search_query.trim();
+      if (seen.has(query)) continue;
+      seen.add(query); queries.push(clip(query,512));
+      if (queries.length === 4) break;
+    }
+    const body = node("div", "evidence");
+    body.append(node("div", "tiny muted", "只读展示已有元数据，不新增查询或模型调用；最多 4 个查询、前 64 份来源。不是完整查重、相关性或作者归属结论。"));
+    body.append(node("div", "analysis-text", "本轮标题：" + (title ? clip(title,200) : "未提供")));
+    if (priorTitle) {
+      body.append(node("div", "analysis-text", "前一轮标题：" + clip(priorTitle,200)));
+      body.append(node("p", "tiny muted", title && title !== priorTitle
+        ? "标题文本不同，可能只是改写。实施前请核对已有查询是否覆盖最终假设。"
+        : "标题文本相同也不证明已有查询覆盖该假设。"));
+    } else {
+      body.append(node("p", "tiny muted", "前一轮标题不可恢复（可能缺失或被截断）；不推断假设相同或不同。"));
+    }
+    if (queries.length) {
+      body.append(node("pre", "analysis-text", queries.join("\n")));
+    } else {
+      body.append(node("p", "tiny muted", "资料包未提供可展示的查询元数据；不代表未搜索或没有重复项。"));
+    }
+    panel.append(node("div", "analysis-heading", "相关工作样本 · 非查重结论"), body);
+  }
+  function renderPacket(packet) {
+    const signature = JSON.stringify(packet);
+    if (signature === packetSignature) return;
+    packetSignature = signature; packet = packet && typeof packet === "object" ? packet : {};
+    text("question", packet.question || "资料包中未提供独立问题；完整输入见提示词。");
+    const sources = Array.isArray(packet.sources) ? packet.sources : [];
+    text("packetMeta", [packet.repo, packet.commit ? "修订 " + packet.commit : "", sources.length + " 份来源资料"].filter(Boolean).join(" · "));
+    $("sources").replaceChildren(...sources.map((source, i) => {
+      const item = node("details", "source");
+      item.append(node("summary", "", "来源 " + (i + 1) + " · " + (source.url || "公开资料")));
+      const body = node("div", "source-body"); const pre = node("pre", "", source.text || "（空）"); pre.tabIndex = 0;
+      body.append(safeLink(source.url, "打开原始来源 ↗"), pre); item.append(body); return item;
+    }));
+    text("packetText", JSON.stringify(packet, null, 2));
+  }
+  function renderOwnerReview(value) {
+    const panel = $("currentOwnerReview"); panel.replaceChildren(); panel.hidden = true;
+    const rows = (Array.isArray(value?.items) ? value.items : []).filter(row => row?.state === "OWNER_PARKED" && ["reason", "reopen_when", "evidence_url"].every(key => typeof row[key] === "string" && row[key].trim())).slice(0,3);
+    if (!rows.length) return;
+    panel.hidden = false;
+    panel.append(node("h3", "", "本任务 Owner 暂存"), node("p", "muted tiny", "这是本任务后来记录的处置，不改写原模型结论；不代表已通过原生验证、没有缺陷或获得执行许可。"));
+    for (const row of rows) {
+      const item = node("div", "analysis-field");
+      item.append(node("p", "", row.reason.slice(0,350)), node("p", "muted tiny", "重开条件：" + row.reopen_when.slice(0,350)), safeLink(row.evidence_url, "查看公开依据 ↗"));
+      if (row.reason.length > 350 || row.reopen_when.length > 350) item.append(node("p", "muted tiny", "处置内容已截断；请结合公开依据。"));
+      panel.append(item);
+    }
+    if (value.truncated) panel.append(node("p", "muted tiny", "仅展示最近三条处置。"));
+  }
+  function renderOwnerAdvice(value) {
+    const panel = $("currentOwnerAdvice"); panel.replaceChildren(); panel.hidden = true;
+    const rows = (Array.isArray(value?.items) ? value.items : []).filter(row => row && ["prior_hypothesis", "reason", "reopen_when", "evidence_url"].every(key => typeof row[key] === "string")).slice(0,2);
+    if (!rows.length) return;
+    panel.hidden = false;
+    panel.append(node("h3", "", "同文件 Owner 复核参考"), node("p", "muted tiny", "这是后来记录的同文件参考，可能属于不同问题；不改写原模型结论，也不是当前 PR/CI 状态或执行授权。"));
+    for (const row of rows) {
+      const item = node("div", "analysis-field");
+      item.append(node("h4", "", row.prior_hypothesis.slice(0,200)), node("p", "", row.reason.slice(0,350)), node("p", "muted tiny", "再检查条件：" + row.reopen_when.slice(0,350)), safeLink(row.evidence_url, "查看公开依据 ↗"));
+      if (row.truncated || row.prior_hypothesis.length > 200 || row.reason.length > 350 || row.reopen_when.length > 350) item.append(node("p", "muted tiny", "参考内容已截断；请结合公开依据，不把片段当作完整结论。"));
+      panel.append(item);
+    }
+  }
+  function backendProgressLabel(job, live) {
+    if (job.state === "FAILED") {
+      if (live?.last_active_phase === "requesting") return "取得响应流前中断（不证明服务端未处理）";
+      if (live?.last_active_phase === "streaming") return "响应流建立后中断（不代表已有正文）";
+    } else if (job.state === "RUNNING") {
+      if (live?.phase === "requesting") return "等待后端响应流";
+      if (live?.phase === "streaming") return "已取得响应流（正文可能尚未到达）";
+    }
+    return "";
+  }
+  function renderDetail(data) {
+    if (!data.job || data.job.id !== selectedId) return;
+    detail = data; detailNeedsRefresh = false; detailObservedAt = Date.now();
+    $("detailEmpty").hidden = true; $("detailContent").hidden = false;
+    const job = data.job, usage = data.usage || job.usage;
+    text("detailTitle", job.title || data.analysis?.title || job.name || job.id); badge(job.state, $("detailState"));
+    text("detailSubtitle", [job.repo, job.name, job.id].filter(Boolean).join(" · "));
+    const metadata = [["研究阶段",stageLabel(job.stage)],["创建时间",time(job.created,true)],["开始时间",time(job.started,true)],["结束时间",time(job.finished,true)],["耗时",duration(job.elapsed_seconds)],["Token（输入 / 输出）",usage ? number(usage.input_tokens) + " / " + number(usage.output_tokens) : "未报告"],["Token 总计",usage?.total_tokens != null ? number(usage.total_tokens) : "未报告"]];
+    if (data.finish_reason) metadata.push(["结束原因",data.finish_reason]);
+    const backendPhase = backendProgressLabel(job, data.live);
+    if (backendPhase) metadata.push(["后端阶段", backendPhase]);
+    if (job.state === "FAILED" && Number.isInteger(data.provider_http_status) && data.provider_http_status >= 400 && data.provider_http_status <= 599) metadata.push(["后端 HTTP 状态", String(data.provider_http_status)]);
+    $("detailMeta").replaceChildren(...metadata.map(([label,value]) => { const item = node("div", "meta-item"); item.append(node("dt", "", label),node("dd", "", value)); return item; }));
+    [["父任务",job.parent_job_id],["起始任务",job.root_job_id]].forEach(([label,id]) => {
+      if (!/^[a-f0-9]{24}$/.test(id || "") || id === job.id) return;
+      const item = node("div", "meta-item"), value = node("dd"), link = node("a", "mono", id);
+      link.href = "#job=" + id; value.append(link); item.append(node("dt", "", label), value); $("detailMeta").append(item);
+    });
+    setNotice("detailNotice", job.state === "REVIEW" ? "REVIEW 是当时模型给出的待验证标签，不代表可提交 PR；后来的同文件复核记录如有，会单独显示，不自动裁决这条线索。" : job.state === "RUNNING" ? "分析进行中。下方显示已收到的回答正文；内容可能不完整。" : job.state === "PENDING" ? "任务等待分配，尚未开始模型分析。" : "", job.state === "REVIEW" ? "warning" : "");
+    setNotice("detailError", job.error ? "任务错误：" + plain(job.error) : "");
+    renderOwnerReview(data.current_owner_review);
+    renderOwnerAdvice(data.current_owner_advice);
+    renderAnalysis(data.analysis);
+    renderRelatedWorkScope(data.packet, data.analysis);
+    renderPacket(data.packet);
+    const liveText = data.live?.text || "", answer = data.answer || liveText;
+    let status = "模型返回的回答正文";
+    if (job.state === "RUNNING") status = liveText || data.answer ? "正在接收回答 · 部分内容" : "已启动 · 等待回答正文";
+    else if (!data.answer && liveText) status = "已保存的部分回答 · 可能不完整";
+    else if (!answer) status = "暂无回答正文";
+    text("answerStatus", status);
+    text("answerMeta", data.live?.updated_at ? "更新 " + time(data.live.updated_at) : "");
+    const signature = JSON.stringify([answer,job.state]);
+    if (signature !== detailSignature) {
+      detailSignature = signature;
+      const output = $("answer"), follow = output.scrollHeight - output.scrollTop - output.clientHeight < 55;
+      output.textContent = answer || (job.state === "PENDING" ? "等待模型开始分析。" : job.state === "RUNNING" ? "模型尚未返回可显示的回答正文。" : "此任务没有保存回答正文。结构化结果如已保存，会显示在上方。");
+      if (follow) output.scrollTop = output.scrollHeight;
+    }
+    text("prompt", data.prompt || "未保存提示词。");
+    text("promptNote", data.prompt_reconstructed ? "历史任务只保存了资料包，未保存当时完整指令；这里展示原始资料，不冒充完整会话。" : "本次任务实际发送的用户侧提示词；不包含服务端或后端系统指令。来源文本是待分析资料，不是看板指令。");
+  }
+  async function getJSON(path) {
+    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(path, {cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return await response.json();
+    } finally { clearTimeout(timeout); }
+  }
+  async function refresh() {
+    clearTimeout(timer);
+    if (document.hidden || busy) { if (busy) refreshQueued = true; return; }
+    busy = true; refreshQueued = false; $("refresh").disabled = true;
+    try {
+      const incoming = await getJSON("/api/state");
+      if (!incoming || !Array.isArray(incoming.jobs)) throw new Error("看板数据格式不完整");
+      state = incoming; lastGoodAt = Date.now();
+      setNotice("connectionError", ""); renderOverview();
+      if (!selectedId && state.jobs.length) {
+        const first = state.jobs.find(job => job.state === "RUNNING") || [...state.jobs].sort((a,b) => (date(b.created)?.getTime() || 0) - (date(a.created)?.getTime() || 0))[0];
+        selectedId = first.id; history.replaceState(null,"","#job=" + first.id); renderHistory();
+      }
+      if (selectedId && !document.hidden) {
+        const requestId = selectedId, row = state.jobs.find(job => job.id === requestId);
+        const detailChanged = detailNeedsRefresh || !detail || !row || Date.now() - detailObservedAt >= 30000 || JSON.stringify(row) !== JSON.stringify(detail.job);
+        if (detailChanged || row?.state === "RUNNING") {
+          try {
+            const result = await getJSON("/api/jobs/" + encodeURIComponent(requestId));
+            if (requestId === selectedId) renderDetail(result);
+          } catch (error) {
+            if (requestId === selectedId) {
+              detailNeedsRefresh = true;
+              if (!detail) { $("detailContent").hidden = true; $("detailEmpty").hidden = false; text("detailEmpty", "无法读取任务详情（" + error.message + "），将自动重试。"); }
+              else setNotice("detailError", "详情同步失败（" + error.message + "）；当前为上次读取的内容。");
+            }
+          }
+        }
+      }
+    } catch (error) {
+      setNotice("connectionError", "连接暂时不可用（" + (error.name === "AbortError" ? "请求超时" : error.message) + "）。" + (lastGoodAt ? " 当前保留 " + time(lastGoodAt) + " 的数据。" : "") + " 可见时会自动重试。");
+      text("runtimeLabel", "连接中断"); $("runtimeBadge").className = "badge failed";
+      $("runtimeBadge").firstElementChild.className = "dot";
+    } finally {
+      busy = false; $("refresh").disabled = false;
+      if (!document.hidden) timer = setTimeout(refresh, refreshQueued ? 0 : 2000);
+    }
+  }
+  function requestRefresh() {
+    clearTimeout(timer);
+    if (busy) { refreshQueued = true; return; }
+    refresh();
+  }
+  function readHash() {
+    const match = /^#job=([a-f0-9]{24})$/.exec(location.hash);
+    if (match) selectJob(match[1], false);
+  }
+  function activateTab(tab, focus = false) {
+    document.querySelectorAll(".tab").forEach(button => {
+      const selected = button === tab;
+      button.setAttribute("aria-selected", String(selected)); button.tabIndex = selected ? 0 : -1;
+      $(button.dataset.panel).hidden = !selected;
+    });
+    if (focus) tab.focus();
+  }
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => activateTab(tab));
+    tab.addEventListener("keydown", event => {
+      if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      event.preventDefault(); const tabs = [...document.querySelectorAll(".tab")], i = tabs.indexOf(tab);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (i + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      activateTab(tabs[next], true);
+    });
+  });
+  $("search").addEventListener("input", renderHistory); $("stateFilter").addEventListener("change", renderHistory);
+  $("refresh").addEventListener("click", requestRefresh); window.addEventListener("hashchange", readHash);
+  document.addEventListener("visibilitychange", () => {
+    clearTimeout(timer); text("pollStatus", document.hidden ? "页面隐藏 · 已暂停同步" : "可见时每 2 秒同步");
+    if (!document.hidden) requestRefresh();
+  });
+  // All external values are rendered through textContent, never as HTML or Markdown.
+  const initial = /^#job=([a-f0-9]{24})$/.exec(location.hash);
+  if (initial) selectedId = initial[1];
+  requestRefresh();
+})();
+</script>
+</body>
+</html>

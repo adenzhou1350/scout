@@ -1,0 +1,34 @@
+{
+  "id": "packaging-range-disjointness-reference",
+  "title": "Packaging range queries need canonical inputs and scoped references",
+  "applies_when": "Reviewing pypa/packaging src/packaging/_ranges.py ranges_are_disjoint, src/packaging/ranges.py VersionRange.is_disjoint/relation, interval early exits, or finite set-algebra references. Recheck exact current source and caller construction before transfer.",
+  "lesson": "At b635dc5e60d6fb8020416c6bab9421964bfa342a, author-owned merged PR1471 stops a two-pointer query at the first overlap. The internal helper explicitly requires sorted non-overlapping lists of non-empty intervals; empty lists are allowed. A fabricated empty interval is not an admitted helper input. The public caller checks compatible prerelease policies and only uses the bounds-only path for plain ranges. An independent owner CPU check ran the complete original test_ranges.py:1128 passes/no skips. A separate reference constructed136 public integer-endpoint/pin/union descriptors and used five-cell bitsets for18496 ordered expected disjointness answers; every overlapping base pair in this restricted family has an integer final-release witness, and finite unions preserve existence of overlap. All answers matched, with profiling confirming every call reached the new helper. Target membership/intersection were not used as expected-answer generators. Follow the existing author's work; passing independent checks do not create a competing PR opportunity. At78d8673da4d275bb7aee0126a5edc3cf90976af1, merged author PR1473 adds combined relation flags. A separate native CPU check used32 strict-singleton subsets in each of three families: final/default, final/prereleases=False, and dev/pre/final/local/post with prereleases=True. Independent bitsets supplied12288 relation answers for operands and closed union/intersection/difference results; all matched. Membership was a separate construction control, not the expected-answer generator. Profiling observed7154 bounds-helper calls; shortcuts and policy fallbacks legitimately skip it. Reuse the finite_relation reproduction rather than assuming the old interval/pin sampling proves containment.",
+  "avoid_when": "The finite bitset argument does not extend to complement/exclusion, pre/post/local endpoints, arbitrary literals or all PEP440 set algebra: overlap may exist outside its sampled cells. Do not infer full caller-invariant preservation from union-only reference construction. The original-module result is Linux/Python3.12 CPU only, not full nox/property/platform/downstream/coverage CI, throughput or measured11% reproduction. These are correlated checks of one source revision, not18496 discoveries. A separate prospective Version admission stopped on preparation errors and was not rescued by this ordinary validation. No model-policy efficacy, recall or saved-cost result follows. The later strict-singleton relation check does cover its declared dev/pre/local/post points, but not arbitrary strings, unbounded complements or all policies/versions. It runs one512MiB Linux/Python3.12 native command, not the new original test/property suite or a performance comparison. Correlated finite controls are not independent samples or a recall denominator.",
+  "status": "validated",
+  "evidence": [
+    {
+      "url": "https://github.com/pypa/packaging/pull/1471",
+      "note": "Existing merged author-owned early-return optimization; its reported performance is not our independent measurement."
+    },
+    {
+      "url": "https://github.com/pypa/packaging/blob/b635dc5e60d6fb8020416c6bab9421964bfa342a/src/packaging/_ranges.py",
+      "note": "Pinned helper preconditions and two-pointer algorithm; read caller invariants before alleging a defect from unsupported internal inputs."
+    },
+    {
+      "url": "https://github.com/pypa/packaging/blob/b635dc5e60d6fb8020416c6bab9421964bfa342a/src/packaging/ranges.py",
+      "note": "Public is_disjoint policy checks and plain-path selection. Finite owner executions and full raw reports are retained separately; the URL alone does not prove them."
+    },
+    {
+      "url": "https://github.com/pypa/packaging/blob/b635dc5e60d6fb8020416c6bab9421964bfa342a/tests/test_ranges.py",
+      "note": "Original complete related test module, without replaced assertions or selected passing cases."
+    },
+    {
+      "url": "https://github.com/pypa/packaging/pull/1473",
+      "note": "Existing merged combined relation API; independent scoped owner check required no target patch."
+    },
+    {
+      "url": "https://github.com/pypa/packaging/blob/78d8673da4d275bb7aee0126a5edc3cf90976af1/src/packaging/ranges.py",
+      "note": "Actual relation API, flags, strict singleton constructors and policy checks; independent finite results are retained in the reproduction record, not proved by this source link."
+    }
+  ]
+}

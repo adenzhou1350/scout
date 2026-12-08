@@ -1,0 +1,22 @@
+{
+  "id": "destructive-etcd-scan-cursor",
+  "title": "Continue a destructive etcd scan past a disappearing cursor",
+  "applies_when": "JuiceFS etcdClient.scan pages through metadata while a handler deletes or updates the last key in a page; later queries filter keys by modification revision. Check the actual range and cursor contract first.",
+  "lesson": "An inclusive last-key cursor followed by unconditional removal of the first result assumes that key still exists and still passes revision filtering. JuiceFS GC CI showed 1024 of 1025 orphan xattrs removed: deleting the page cursor made the next real entry get skipped. Resume at a cloned last-key byte sequence plus a zero byte, strictly after that exact key, without dropping the next result. Exercise an unchanged cursor as a control, deletion and update at the 1024-entry boundary, and a following key extending the cursor prefix; incrementing the last byte would incorrectly skip such children. Real private etcd 3.5.7 original/fixed controls discriminate both mutation failures, while the same shared GC lifecycle/count checks pass after repair. Keep transactional inode rechecks before deletion.",
+  "avoid_when": "Do not assume every continuation token is an ordered raw-byte key, or apply this encoding to Redis SCAN. WithMaxModRev is unchanged and this does not establish a global point-in-time snapshot, restoration safety, throughput, other backend correctness or improved Scout yield. Full current-head official CI remains a separate observation.",
+  "evidence": [
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/e7b31f3124f053905ae6c07fb2264ba05e2dc051/pkg/meta/tkv_etcd.go",
+      "note": "Original inclusive-cursor scanner and revision filter; caller mutations can remove the previously returned key."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/4199196d05e466500af13040f141dd11cc11a666/pkg/meta/tkv_test.go",
+      "note": "Real etcd mutation regression with keep/delete/update controls and a key extending the first page cursor; independently run unchanged against both scanner versions."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/actions/runs/42999579620/job/130453208507",
+      "note": "Official prior-head CI fails only TestEtcdClient/CleanupOrphanXattrs: expected 1025, actual 1024. The independently qualified follow-up is published in PR7831; inspect that exact head for current CI rather than inferring it from this historical failure."
+    }
+  ],
+  "status": "validated"
+}

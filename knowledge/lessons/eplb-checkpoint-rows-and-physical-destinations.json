@@ -1,0 +1,18 @@
+{
+  "id": "eplb-checkpoint-rows-and-physical-destinations",
+  "title": "Check logical checkpoint rows separately from physical EPLB slots",
+  "applies_when": "A vLLM fused expert checkpoint is loaded with expert parallelism and redundant EPLB slots, particularly through the Llama4 loader.",
+  "lesson": "Trace which expert ID indexes the source checkpoint and which selects the destination. A logical checkpoint with eight expert rows and two redundant physical slots gives rank 1 slots 5–9 in the tested initial EP2 layout. Read logical rows 5, 6, 7, 0, 1 and retain physical slot 5 as the destination start. Check the runtime's initial placement before using modulo. For validation, use a checkpoint with distinct expert rows, compare the loaded destinations on each rank, and add a real LLM cold-start regression. On pinned d74e22b08 and two B300s, the proposed BF16 Llama4 test reproduces the rank-1 index-8 error on the original loader and passes on the corrected loader with a Transformers reference for two prompts. A separate run on an older wheel checked both ranks' destination tensors and matched a no-replica output control.",
+  "avoid_when": "The evidence covers initial cold-start placement. For live rebalancing, direct reload or scale-down, trace the actual placement map rather than assuming the initial order. The B300 fixture establishes a small numerical regression, not model accuracy, speed, ROCm behavior or full CI. The Llama4 candidate already has an owner and remains private pending upstream checks and human review.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d74e22b08edd1398021982543e7a506a66ce9f54/vllm/model_executor/models/llama4.py",
+      "note": "Original Llama4 cold-start loader. Private exact-runtime paired receipts ac28a594… (original failed) and 9790dc9a… (candidate passed)."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/d74e22b08edd1398021982543e7a506a66ce9f54/vllm/distributed/eplb/eplb_state.py",
+      "note": "Initial physical-to-logical placement contract; later maps may differ."
+    }
+  ],
+  "status": "counterexample"
+}

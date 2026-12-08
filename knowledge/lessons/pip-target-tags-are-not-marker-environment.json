@@ -1,0 +1,14 @@
+{
+  "id": "pip-target-tags-are-not-marker-environment",
+  "title": "pip target wheel tags do not switch dependency marker environment",
+  "applies_when": "Preparing Linux Python wheels from Windows with pip --platform, or restoring a vLLM/Torch runtime on a different operating system.",
+  "lesson": "Resolve dependency markers for the real target, not just compatible wheel tags. In pinned pip25.3, native Windows/Linux 2x2 controls show sys_platform follows the running host even when --platform targets the other OS. A Linux wheel download on Windows requested Humming triton-windows and failed after Torch transport. Prefer a real target-OS resolver or independently qualified target-marker resolver; then transfer a fixed/hash-bound binary closure and verify target dependency consistency and imports. Run the tiny offline marker control before large downloads.",
+  "avoid_when": "Do not infer a complete Linux closure from pip --platform, a pure-Python wheel tag or successful transport. Do not fix marker errors by dropping dependencies, adding the wrong-OS package or relaxing target tests. This evidence covers pip25.3 sys_platform, not all markers/resolvers/future releases. It does not establish target ABI, GPU correctness, performance or model efficiency.",
+  "evidence": [
+    {
+      "url": "https://github.com/pypa/pip/blob/25.3/src/pip/_internal/req/req_install.py#L259",
+      "note": "Pinned InstallRequirement.match_markers source matches the hash-verified pip25.3 wheel. It evaluates extras without substituting target sys_platform; four native dry-run controls observe the consequence. The local probe/results are in docs/reproductions/pip-cross-target-markers-20261113; no public pip issue/PR was opened."
+    }
+  ],
+  "status": "validated"
+}

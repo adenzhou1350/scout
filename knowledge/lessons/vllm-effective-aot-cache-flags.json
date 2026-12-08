@@ -1,0 +1,38 @@
+{
+  "id": "vllm-effective-aot-cache-flags",
+  "title": "Check effective vLLM compilation routing before claiming backend coverage",
+  "applies_when": "A vLLM compiler reproduction disables compilation caching to obtain a fresh run, or passes use_aot_compile=True and intends to validate the normal AOT/mega-artifact path. Also use this check when a real VllmConfig constructor can replace the requested CUDA graph mode according to the selected platform.",
+  "lesson": "In the inspected vLLM revision, VLLM_DISABLE_COMPILE_CACHE=1 changes the default VLLM_USE_AOT_COMPILE to false; this also changes the default VLLM_USE_MEGA_AOT_ARTIFACT to false. Passing VllmBackend(use_aot_compile=True) alone does not override those environment defaults. Check the effective environment flags and selected adapter, and observe backend.use_mega_artifact before claiming AOT coverage. If cold isolation is the objective, a fresh task-private cache directory can preserve the intended cache/AOT configuration. Distinguish successful graph execution, actual AOT selection, artifact generation/serialization and warm-cache reload: success at one does not establish the others. At main43111fd1, VllmConfig changes a requested PIECEWISE CUDA graph mode to NONE when the actual platform does not support static graphs. A real CPU-package wrapper test therefore fails before reaching the intended branch in both source arms. The same current-module project test with the actual CUDA platform and CUDA hidden/uninitialized reaches the hook and fails original/passes try-finally repair. Observe actual platform capability, effective mode and branch state separately from CUDA visibility and kernel execution. Preserve inapplicable controls instead of faking a platform, mutating private config or adding skips.",
+  "avoid_when": "Explicit VLLM_USE_AOT_COMPILE or VLLM_USE_MEGA_AOT_ARTIFACT overrides can change these defaults; disabling caching does not unconditionally prohibit AOT. Other vLLM/Torch revisions or backends may route differently. A non-AOT test can be a useful deliberate diagnostic, but cannot be relabeled as default AOT, serving-model, accelerator, performance or complete-cache qualification. Do not alter shared cache settings or remove isolation to force a pass. The current-module cleanup pair uses an older installed package around the exact target module, not a complete current-main build. It proves process-global hook cleanup only; subsequent real-request impact, service recovery and publication value remain unproven. Do not use a branch witness as an excuse to repeat expensive model validation without a supported caller hypothesis.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/852989f580820849113d67d13fd8053e279d0444/vllm/envs.py#L372-L394",
+      "note": "Pinned use_aot_compile and use_mega_aot_artifact functions show the cache-disable-dependent defaults and the separate explicit environment overrides. This supports the configuration mechanism, not a universal failure claim."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/852989f580820849113d67d13fd8053e279d0444/vllm/compilation/backends.py#L872-L891",
+      "note": "VllmBackend combines the constructor's use_aot_compile with the effective mega-artifact flag; the constructor argument alone is insufficient. Read the actual selected version rather than inferring execution from the requested argument."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/852989f580820849113d67d13fd8053e279d0444/vllm/compilation/compiler_interface.py#L344-L352",
+      "note": "The standalone adapter enables Torch's aot parameter only when both its requested flag and effective VLLM_USE_MEGA_AOT_ARTIFACT are true. This is route-selection evidence, not proof an artifact was successfully saved or reloaded."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/43111fd1f0c3135ff671e25e2e85238aa05743d0/vllm/config/vllm.py",
+      "note": "Pinned VllmConfig platform gate retains graph mode only when support_static_graph_mode is true; the else branch changes it to NONE. Requested options are not realized-backend evidence."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/43111fd1f0c3135ff671e25e2e85238aa05743d0/vllm/platforms/cpu.py",
+      "note": "The real CPU platform inherits the interface static-graph capability default. Our +cpu pair fails its inside-context assertion; this is an applicability control, not evidence the repair failed."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/43111fd1f0c3135ff671e25e2e85238aa05743d0/vllm/platforms/interface.py#L1359-L1360",
+      "note": "Base platform support_static_graph_mode returns false; CPU does not override it. CUDA separately overrides it to true. Read the actual platform instead of inferring it from installed Torch or visibility."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/43111fd1f0c3135ff671e25e2e85238aa05743d0/vllm/compilation/decorators.py",
+      "note": "The context clears the process-global Torch wrapper after yield without finally. Current-module/native project test: original1fail, try-finally1pass with real NvmlCudaPlatform and CUDA uninitialized. No downstream request/recovery or performance result."
+    }
+  ],
+  "status": "validated"
+}

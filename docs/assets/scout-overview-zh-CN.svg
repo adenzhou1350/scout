@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="860" viewBox="0 0 1600 860" role="img" aria-labelledby="title description">
+  <title id="title">Scout — 为编程 Agent 持续寻找问题</title>
+  <desc id="description">Scout 收集材料、调查线索；编程 Agent 与作者复现和修复，再交由上游维护者评审。我们的开源贡献包括 23 个项目中已合入的 113 个 PR。Scout 从这套工作流中打磨而来。</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1"><stop stop-color="#111c2a"/><stop offset="1" stop-color="#090e18"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#285e57" stop-opacity=".32"/><stop offset="1" stop-color="#285e57" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#91b4aa" stroke-opacity=".05"/></pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1L6 4L1 7" fill="none" stroke="#76a89a" stroke-width="1.5"/></marker>
+    <style>
+      text{font-family:Inter,'Segoe UI','Microsoft YaHei',Arial,sans-serif}
+      .small{font-size:18px;letter-spacing:2px;fill:#91a8b8;font-weight:600}
+      .node{fill:#13212d;stroke:#334753;stroke-width:1.5}
+      .node-title{font-size:29px;font-weight:650;fill:#f1f6f5}
+      .node-copy{font-size:21px;fill:#a2b4bf}
+    </style>
+  </defs>
+  <rect width="1600" height="860" rx="26" fill="url(#background)"/>
+  <rect width="1600" height="860" rx="26" fill="url(#grid)"/>
+  <ellipse cx="1260" cy="110" rx="580" ry="480" fill="url(#glow)"/>
+  <g transform="translate(66 57)">
+    <rect width="52" height="52" rx="14" fill="#b3f4cc"/>
+    <path d="M13 36L23 14L39 16L28 38Z" fill="none" stroke="#0c342b" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="26" cy="26" r="3.5" fill="#0c342b"/>
+    <text x="69" y="39" fill="#f2f7f5" font-size="44" font-weight="700" letter-spacing="-1.5">Scout</text>
+  </g>
+  <text x="1534" y="89" class="small" text-anchor="end">为编程 Agent 持续寻找问题</text>
+  <text x="64" y="223" fill="#f4f8f6" font-size="92" font-weight="750" letter-spacing="-4">找到下一个值得修的问题。</text>
+  <text x="68" y="281" fill="#b2c4cc" font-size="30">持续调查开源代码，把线索交给你的编程 Agent。</text>
+  <g fill="none" stroke="#36524f">
+    <rect x="68" y="314" width="164" height="37" rx="18"/>
+    <rect x="245" y="314" width="224" height="37" rx="18"/>
+    <rect x="482" y="314" width="233" height="37" rx="18"/>
+  </g>
+  <g fill="#bce8d0" font-size="18">
+    <text x="91" y="339">自行部署</text>
+    <text x="269" y="339">自选模型</text>
+    <text x="506" y="339">保留调查上下文</text>
+  </g>
+  <text x="68" y="414" class="small">Scout</text>
+  <text x="824" y="414" class="small">编程 Agent + 作者</text>
+  <text x="1204" y="414" class="small">上游评审</text>
+  <g>
+    <rect x="66" y="438" width="330" height="129" rx="15" class="node"/>
+    <text x="90" y="483" class="node-title">发现问题</text>
+    <text x="90" y="526" class="node-copy">源码 · Issue · PR</text>
+    <rect x="446" y="438" width="330" height="129" rx="15" class="node"/>
+    <text x="470" y="483" class="node-title">调查线索</text>
+    <text x="470" y="526" class="node-copy">代码依据 · 上下文 · 核查</text>
+    <rect x="826" y="438" width="330" height="129" rx="15" class="node"/>
+    <text x="850" y="483" class="node-title">验证与修复</text>
+    <text x="850" y="526" class="node-copy">复现 · 修复 · 测试</text>
+    <rect x="1206" y="438" width="330" height="129" rx="15" fill="#193c32" stroke="#5e9f80" stroke-width="1.5"/>
+    <path d="M1233 468H1252V483H1241L1233 489Z" stroke="#b3f4cc" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+    <text x="1268" y="483" class="node-title">提交贡献</text>
+    <text x="1230" y="526" class="node-copy">提交修复 · 社区评审</text>
+  </g>
+  <g stroke="#76a89a" stroke-width="1.7" marker-end="url(#arrow)">
+    <path d="M404 501H435"/><path d="M784 501H815"/><path d="M1164 501H1195"/>
+  </g>
+  <path d="M66 618H1534" stroke="#2a3b46"/>
+  <text x="68" y="661" class="small">我们的开源贡献</text>
+  <text x="68" y="750" fill="#b3f4cc" font-size="77" font-weight="700" letter-spacing="-3">113</text>
+  <text x="238" y="724" fill="#f1f6f5" font-size="25" font-weight="600">已合入 PR</text>
+  <text x="238" y="757" fill="#9bb1bc" font-size="20">上游已接受</text>
+  <path d="M449 692V767" stroke="#2a3b46"/>
+  <text x="489" y="750" fill="#b3f4cc" font-size="77" font-weight="700">23</text>
+  <text x="610" y="724" fill="#f1f6f5" font-size="25" font-weight="600">开源项目</text>
+  <text x="610" y="757" fill="#9bb1bc" font-size="20">我们参与的项目</text>
+  <g fill="#d2dfdf" font-size="25" font-weight="600">
+    <text x="890" y="705">vLLM · SGLang · TensorRT-LLM</text>
+    <text x="890" y="747">FlashInfer · TileLang · DeepSpeed</text>
+    <text x="890" y="789">Mooncake · ROCm AITER · LanceDB</text>
+  </g>
+</svg>

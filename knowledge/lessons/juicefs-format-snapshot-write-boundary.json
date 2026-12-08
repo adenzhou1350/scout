@@ -1,0 +1,26 @@
+{
+  "id": "juicefs-format-snapshot-write-boundary",
+  "title": "JuiceFS full-format updates need a transactional snapshot check",
+  "applies_when": "JuiceFS Load/Init or config writes a whole cached volume format while another client can commit unrelated settings, including writes paused at the CLI confirmation prompt.",
+  "lesson": "Bind the loaded raw stored snapshot and compare it inside the final backend write transaction, before any destructive side effects; a check before WATCH/transaction is insufficient. Publish a detached cache object after success, refresh the caller's revision for repeated writes, and preserve unknown JSON fields without resurrecting omitted zero values. Test independent clients and a forced Redis read-to-EXEC race. Redis EXEC runtime errors do not roll back earlier commands: feature-transition change-log type, canonical integer and overflow inputs need guarded preflight. Follow the error through the real CLI: a successful quota scan must not overwrite the earlier conflict error. Same-client SQL Init also reaches mutable Xorm schema metadata; storage CAS alone did not prevent its race. Focused green tests missed all three interactions until fault, full-suite and command controls were exercised.",
+  "avoid_when": "JuiceFS-scoped locally qualified proposal, not a shared default or merged API contract. Unversioned caller-created formats, explicit low-level force and old binaries retain legacy overwrite behavior; this is not universal writer serialization. Do not force a stale test cleanup through: reload and restore only its own flag. Redis guards do not provide general rollback. Do not replace the separate flag-only quota merge/reload-callback contract with whole-cache publication. No local full backend/FUSE matrix, performance, model benefit or conversion claim; upstream qualification/review remain separate.",
+  "status": "validated",
+  "evidence": [
+    {
+      "url": "https://github.com/juicedata/juicefs/pull/7835",
+      "note": "Ready proposal for reported issue7534. Local native Redis/SQLite/Badger race and real CLI controls distinguish original and fixed behavior; not merged or reviewed at recording."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/3e7d7404eacbf968605fccdecd9bb59e767ff466/pkg/meta/format_update.go",
+      "note": "Proposed snapshot revision, unknown-field preservation and detached publication. Different revisions require current-source review."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/3e7d7404eacbf968605fccdecd9bb59e767ff466/pkg/meta/redis.go",
+      "note": "WATCH-scoped preparation and change-log validation; does not make Redis EXEC atomic on runtime command errors."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/3e7d7404eacbf968605fccdecd9bb59e767ff466/cmd/config.go",
+      "note": "Immediate Init error return prevents the user-group-quota scan from masking a rejected update."
+    }
+  ]
+}

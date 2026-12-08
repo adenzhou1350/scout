@@ -1,0 +1,30 @@
+{
+  "id": "zmq-conflate-is-not-total-memory-bound",
+  "title": "CONFLATE payload bounds do not prove notification memory is bounded",
+  "applies_when": "vLLM SHM notification analysis, SpinCondition fast reads, ZMQ_CONFLATE or libzmq mailbox-retention reports; especially when successful reads bypass wait/poll and RSS appears flat.",
+  "lesson": "Separate payload cardinality, command servicing, live application allocations and resident pages. libzmq4.3.5 explicitly documents inbound memory growth without servicing and recommends ZMQ_EVENTS. In vLLM876d5da, successful MessageQueue reads record a timestamp while the wait path may only yield during active traffic; finding a recv in the idle branch does not show it runs under the reported load. A scoped independent x86 CPU MessageQueue observation transferred every record but showed retained allocator bytes with flat RSS/PSS under preloaded tcmalloc. Final notification service reduced live allocations without reducing resident pages. Read the actual dependency contract and use a metric capable of distinguishing the hypothesis before dismissing or claiming a leak.",
+  "avoid_when": "This is a vLLM/ZMQ-scoped case, not a shared universal memory diagnosis, unbounded-growth proof or per-mailbox attribution. The native tests used one writer/reader,64000 integer records and a caller-side50ms poll intervention; they do not validate Ascend/GPU/model serving, cancellation, performance or the separate one-second PR19140 patch. RSS-only null evidence remains retained. The Scout answer was FAILED for an invalid long quote, not a scored NO_LEAD or a formal audited miss. No retrospective replay, automatic suppression or measured selector advantage follows.",
+  "evidence": [
+    {
+      "url": "https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L122-L131",
+      "note": "Versioned official CONFLATE contract warns that an unserviced inbound socket can still grow memory and recommends ZMQ_EVENTS. The payload limit alone does not justify a bounded-total-memory conclusion."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/876d5da8316a81180b8c7f10dea5ffab5b5a849f/vllm/distributed/device_communicators/shm_broadcast.py",
+      "note": "Actual source of the independently exercised MessageQueue. SpinCondition.record_read updates last_read; wait may only yield while reads remain active. This is current pinned source availability, not proof of the earlier Ascend deployment SHA."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/63026#issuecomment-6333015143",
+      "note": "Independent AI-assisted x86 CPU evidence: four fresh-process cells each verify64000 actual SHM records. No extra service retained87296/88000 allocator bytes;50ms service retained2112/2112. Final notification service leaves704–1408 above warm baseline. RSS/PSS remain flat. Allocator-wide measurements, older official native binary, no native mailbox walk, GPU/Ascend/server/performance or one-second patch qualification. Initial Unix-path preparation failure is retained."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm-ascend/pull/19140",
+      "note": "The reporter already owns a one-second platform workaround. Its claimed prior long-run evidence used50ms, not the proposed one-second interval. Do not open a competing repair or promote those measurements into that candidate's qualification."
+    },
+    {
+      "url": "https://github.com/gperftools/gperftools/blob/gperftools-2.10/src/gperftools/malloc_extension.h#L144-L155",
+      "note": "The allocator documents current application allocation versus heap size including freed regions. This explains why RSS or reserved heap can mask a live-allocation change; these are not per-object ownership counts."
+    }
+  ],
+  "status": "counterexample"
+}

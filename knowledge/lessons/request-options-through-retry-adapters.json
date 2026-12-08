@@ -1,0 +1,26 @@
+{
+  "id": "request-options-through-retry-adapters",
+  "title": "Trace request options through wrappers, metadata and retries",
+  "applies_when": "An HTTP listing or similar adapter merges defaults with per-call kwargs, performs metadata lookup before a read, wraps an async operation in a synchronous API, retries with a modified URL, or is accused of lacking retries because the top-level caller's wrapper starts later.",
+  "lesson": "Trace which layer owns each option before asserting it must reach the transport. fsspec's public async-backed ls consumes timeout as the synchronous wrapper's wait deadline; it is not the aiohttp request timeout. Conversely, _ls_real constructed merged options but sent only defaults, and its trailing-slash fallback discarded overrides. Metadata must use the same option precedence as data reads: separate **defaults, **overrides in a call raises for duplicate names before transport. Compare info/open without a size against explicit-size open, constructor-only, call-only and overlapping options, including HEAD and GET fallback. A headers dictionary may intentionally replace, not deep-merge, defaults. Exercise public calls with a real loopback server, observe received headers and independently record transport options, then call again without overrides to check defaults were not mutated. Include both direct and retry paths and an initial-request-only repair: a direct-only test would miss the remaining fallback bug. Check sibling implementations, but extend an existing coherent PR instead of counting another duplicate delivery.",
+  "avoid_when": "A **kwargs signature does not promise every keyword is forwarded unchanged. Preserve documented wrapper-owned options and distinguish caller overrides from constructor defaults. Trace helpers and the real SDK before declaring a missing retry: an absent local cache file can still be found through remote metadata, whose SDK and adapter have their own retry behavior. Forcing a dependency predicate False invents that premise. Keep local/offline/known-absent states separate; a recovered500 request does not prove every outer retry or full model-load race. These Linux aiohttp/Requests and scoped HF SDK controls establish the listed paths, not Pyodide/XHR, cache-key separation, live external services, maintainer acceptance, performance or prospective evidence-selector utility.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/pull/2363",
+      "note": "Exact37f9fd1 merges instance/per-call kwargs for metadata in both HTTP backends. Actual info/open callers, HEAD/GET and explicit-size controls: original Linux full modules217 pass/8 fail; fixed225 pass, Windows224 pass/1 platform skip. No new model calls for owner qualification; prior Scout calls still count. Ready, not official CI, acceptance, external service or browser qualification."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/94afb3f6e99d1b74dffb58811f8a06fb7c27ed27/fsspec/asyn.py",
+      "note": "sync(loop, func, *args, timeout=None, **kwargs) owns timeout and forwards only the remaining kwargs to the coroutine. This contradicts the initial test's assumption that public ls timeout overrides the aiohttp request timeout."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/pull/2258",
+      "note": "Exact head 2094e3976dc8d5f0a3123840a0a629433fc6673c: unchanged production source plus four new real-loopback regressions gives 4 failed/179 passed/6 skipped; repaired source gives 183 passed/6 skipped. Async initial-request-only repair still fails the retry case. The same pre-existing deprecation warning remains. Submitted contributor evidence, not merged or full CI qualification."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/0ad6ec839e0853333c60f7ccc98bf5ad8114d199/vllm/transformers_utils/repo_utils.py",
+      "note": "Complete source: file_or_path_exists falls through a genuine cache miss to file_exists/list_repo_files/with_retry; offline false negatives are documented. Private native current-helper/older-CPU-package controls use real Hub2.2.0 cache and SDK with a loopback tree service: four pass, including actual cached-file removal and SDK500-to200 recovery. Not full current get_config, supported cache-writer race, live HF/TLS or a qualified new defect; first missing-JUnit attempt retained as inconclusive."
+    }
+  ],
+  "status": "validated"
+}

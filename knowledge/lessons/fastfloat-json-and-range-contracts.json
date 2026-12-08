@@ -1,0 +1,50 @@
+{
+  "id": "fastfloat-json-and-range-contracts",
+  "title": "FastFloat needs numeric contracts and compiler-mode diagnostics",
+  "applies_when": "Reviewing fastfloat/fast_float ascii_number.h, parse_number.h, chars_format::json/json_or_infnan, from_chars_caller, fixed-width floating wrappers, exponent signs or result_out_of_range. Also applies to skip_white_space error pointers, SIMD digit-read guards and non-default floating rounding modes. Also covers fastfloat_unlikely and Clang pre-C++20 pedantic-errors/Werror header diagnostics.",
+  "lesson": "At 0de7a21da582b6c84b0546772a96549882905d2b, two Scout hypotheses relied on wrong blanket contracts. RFC8259 section6 permits plus or minus after exponent E/e; it does not permit a leading plus before the integer. The complete original json_fmt.cpp includes 1e+0000 and passed a separate native GCC12.2/C++11 check; that is corroboration, not the normative source. README148-153 and201-244 explicitly document infinity on overflow and signed zero on underflow with result_out_of_range, and show how callers can restore an old value themselves. Do not replace this contract with an assumed unchanged-value rule from another API. Read actual options, end pointers, caller types and documented deviations before proposing a fix. The guarded fixed-width wrapper casts the underlying value except on invalid_argument. The blanket unchanged-on-range allegation is refuted; actual C++23 wrapper execution remains unqualified. A later source-exposed owner probe made16 public calls over float/double, JSON/JavaScript and four whitespace-prefixed inputs: both format paths agreed on errors, returned offsets and values, with healthy1.25 controls. This refutes the named mismatch, not an undocumented universal error-pointer rule. Exact ascii_number.h250-274 guards the named SIMD loop by std::distance(p,pend)>=8. README158-159 assumes FE_TONEAREST; non-nearest float16 behavior is not a supported defect merely because an implementation fallback exists. Compiler-mode contracts also matter: native Clang14.0.6 checks at author PR430 head78b6a96 and its two header hunks on main33785d5 remove the two C++11/14/17 header errors; C++20 passes. A caller-owned [[unlikely]] after the include still fails in pre-C++20 modes, proving the suppression is restored. All26 planned syntax-only outcomes match, including14 intentional rejections; current-main GNU++17 wide-integer rejection remains. These compile checks do not upgrade the older numeric execution evidence to a new compiler/revision.",
+  "avoid_when": "This does not prove every JSON token, rounding, range, pointer, float type, compiler or platform correct. The native check was one complete standalone original test translation unit, not CMake/CTest or full CI. Never define reserved __STDCPP_FLOAT64_T__ macros to pretend a compiler supports std::float64_t. A genuine supported failing witness or revised public contract may reopen a distinct defect. The stopped research admission and later owner-exposed production exploration remain separate; no policy efficiency or paper result is established. The16-call pointer pair does not qualify all error cases or C++23 types. The source guard alone does not establish all SIMD memory safety. Reopen non-nearest questions only with an explicit applicable guarantee. The Clang14 check is syntax-only with observed system headers, not numerical parsing, code generation, full CI, Apple Clang, MSVC or performance. PR430 is author-owned; do not publish a competing pragma fix or globally silence diagnostics. A private compiler/version alone is not qualification.",
+  "status": "counterexample",
+  "evidence": [
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6",
+      "note": "Primary JSON grammar permits an optional plus/minus in the exponent; the leading number sign is a separate rule."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/0de7a21da582b6c84b0546772a96549882905d2b/README.md#behavior-of-result_out_of_range",
+      "note": "Pinned project contract documents range-error value assignment and optional caller-side restoration."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/0de7a21da582b6c84b0546772a96549882905d2b/tests/json_fmt.cpp#L78",
+      "note": "Original test accepts an exponent plus. Separate owner-native complete-TU evidence is private; the URL alone does not prove that execution or full CI."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/0de7a21da582b6c84b0546772a96549882905d2b/include/fast_float/parse_number.h#L150-L188",
+      "note": "Exact guarded fixed-width wrappers. No supported C++23 type/compiler execution was performed."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/0de7a21da582b6c84b0546772a96549882905d2b/include/fast_float/ascii_number.h#L250-L274",
+      "note": "Named SIMD caller length guard; source-only evidence, not exhaustive native SIMD bounds qualification."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/0de7a21da582b6c84b0546772a96549882905d2b/README.md#L158-L159",
+      "note": "Public rounding-mode precondition; an internal fallback is not a stronger public guarantee."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/0de7a21da582b6c84b0546772a96549882905d2b/include/fast_float/parse_number.h#L350-L426",
+      "note": "JSON/main and JavaScript paths skip whitespace before forming error pointers. The separate16-call owner probe and healthy controls are private evidence, not an independent oracle for every pointer contract."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/78b6a96f28b9a7b66a4d95a34fb3ed9edbb73163/include/fast_float/ascii_number.h",
+      "note": "One point-of-use diagnostic push/pop site. Exact header sets were compiled against original base and observed newer main; no source test adapter changed the library logic."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/blob/78b6a96f28b9a7b66a4d95a34fb3ed9edbb73163/include/fast_float/parse_number.h",
+      "note": "Second scoped diagnostic site. Native negative controls verify an attribute outside the header still triggers pre-C++20 diagnostics."
+    },
+    {
+      "url": "https://github.com/fastfloat/fast_float/pull/430#issuecomment-6542176171",
+      "note": "Independent AI-assisted, read-back validation report of26 expected syntax outcomes, not a full-suite, CI or performance endorsement."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "derived-token-count-before-zero-stride-claim",
+  "title": "Read the resolved token-count property before alleging a zero diffusion stride",
+  "applies_when": "Reviewing vLLM diffusion structured-output grammar_bitmask, max_num_spec_tokens, canvas_length or its serial/parallel row indexing from a partial source window.",
+  "lesson": "At70cb50da, grammar_bitmask reads VllmConfig.num_speculative_tokens. That property first uses a non-None speculative count, otherwise a non-None diffusion canvas_length, otherwise zero. Missing ordinary speculative configuration therefore does not imply zero for an explicit positive diffusion canvas. The original DiffusionConfig and original config decorator were loaded together over a compatible installed dependency context: explicit -1 and0 raise ValidationError;1 and64 are preserved, four checks pass. The upstream joint server example explicitly supplies canvas_length64; it was inspected, not executed. Read the effective property and real producer before spending another observation on the same assumed zero state. See docs/reproductions/vllm-diffusion-canvas-contract for exact source hashes and scope.",
+  "avoid_when": "Field(default=None,gt=0) does not alone prove omission is rejected. Omitted/None config, constructor bypass, mixed speculative/diffusion configuration, request-width changes and later mutation remain unqualified. These are exact leaf-module checks over installed vLLM0.32/Torch2.13/Pydantic2.14, not full current-source VllmConfig, scheduler, grammar manager, model, HTTP, GPU, performance or a no-bug verdict. Reopen with a supported caller whose actual resolved count is zero and a native consumer failure, or materially changed source. This exposed owner follow-up is not a prospective policy-benefit observation or authority to suppress a lead.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/70cb50dab240a03f7db9ab87a613b5b52f1339fe/vllm/v1/structured_output/__init__.py#L398-L401",
+      "note": "Consumer reads the shared derived property before calculating mask_stride. A partial excerpt alone does not establish a supported zero input."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/70cb50dab240a03f7db9ab87a613b5b52f1339fe/vllm/config/vllm.py#L611-L623",
+      "note": "Exact property source shows precedence and positive-canvas fallback. This property was inspected, not independently run as a full current VllmConfig constructor."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/70cb50dab240a03f7db9ab87a613b5b52f1339fe/vllm/config/diffusion.py#L20-L22",
+      "note": "Exact original module plus config/utils.py decorator: CPU explicit -1/0 rejection and1/64 preservation,4/4 checks. Source link identifies the input; private native captures retain the execution evidence."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/70cb50dab240a03f7db9ab87a613b5b52f1339fe/tests/entrypoints/generate/structured_decisions/test_joint_e2e.py#L14-L31",
+      "note": "Actual server fixture uses diffusion config canvas_length64. No execution or model accuracy claim."
+    }
+  ],
+  "status": "counterexample"
+}

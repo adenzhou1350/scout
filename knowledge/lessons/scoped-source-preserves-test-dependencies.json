@@ -1,0 +1,26 @@
+{
+  "id": "scoped-source-preserves-test-dependencies",
+  "title": "A small source bundle still needs original fixture and plugin dependencies",
+  "applies_when": "Preparing an exact repository test module for a small offline worker with file/workspace limits, especially when a package imports successfully but original tests fail before their assertions.",
+  "lesson": "Choose an explicit source scope before execution, rather than copying an isolated function or silently discarding files to fit. Preserve the complete relevant runtime package, the selected original test module, its ancestor conftests, their imported data and the real test plugins. At fsspec43fd33a, the full caching module needs both conftests, data/listing.html and pytest-mock's mocker fixture. An exact raw-Git scoped bundle fits in204425 compressed bytes despite a larger full-repository payload. Initial214-pass/2-setup-error results remain an environment failure; a task-private unmodified cached pytest-mock3.17 distribution plus its entry-point metadata enables the same216 test identities. Reuse scout_pytest_plugins metadata-only selection and post-registration observation rather than importing a plugin early merely to print its path. Verify actual imported package/plugin locations, collected IDs, JUnit and protected bytes. The package's committed unknown-version fallback is source-checkout behavior, not proof of a built wheel.",
+  "avoid_when": "Do not fake mocker, replace repository fixtures, omit referenced data, skip failing cases or count setup errors as target defects. A hash-consistent cache/RECORD does not independently authenticate a publisher. Preserve an earlier plugin-import warning rather than relabeling it; a later metadata-only bootstrap is a separate route, not another independent sample. A selected-module pass is not full CI, all backends, source installation, a rescued historical pilot or measured model/cost benefit. Other modules need their own dependency and capacity checks; do not infer compatibility from a nearby passing module. See the scoped example in docs/reproductions/fsspec-caching-native and the existing pytest-plugin-registration recipe.",
+  "evidence": [
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/43fd33a741d80bc5a0531876f7d5263b6bd84bde/fsspec/tests/test_caches.py",
+      "note": "Original complete module requests mocker for two cases. Private native records retain214 pass/2 setup errors without that plugin, then216 pass with identical case identities and unmodified original code/configuration/fixtures after a task-private dependency addition. This source link identifies the tests, not a public raw result archive."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/43fd33a741d80bc5a0531876f7d5263b6bd84bde/fsspec/tests/conftest.py",
+      "note": "The original ancestor conftest imports Requests and reads data/listing.html at module import. Preserve that real fixture/data closure even when selecting only caching tests."
+    },
+    {
+      "url": "https://github.com/fsspec/filesystem_spec/blob/43fd33a741d80bc5a0531876f7d5263b6bd84bde/fsspec/caching.py",
+      "note": "Exact runtime source-path anchor for the independently loaded caching package. Python3.12.10/pytest8.4.2 offline native checks qualify this scoped module, not a new defect or every cache consumer."
+    },
+    {
+      "url": "https://docs.pytest.org/en/stable/how-to/plugins.html",
+      "note": "Pytest documents plugin discovery, explicit loading and inspection of active plugins/conftests. Merely copying a test or an importable plugin module does not prove the required fixture was registered in the test process."
+    }
+  ],
+  "status": "validated"
+}

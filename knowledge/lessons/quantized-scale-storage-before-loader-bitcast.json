@@ -1,0 +1,22 @@
+{
+  "id": "quantized-scale-storage-before-loader-bitcast",
+  "title": "Trace each quantized scale parameter's storage and delegated loader before adding a bitcast",
+  "applies_when": "A model loader bitcasts checkpoint scales in routed-expert branches but not shared/ordinary Linear branches, and a candidate assumes all runtime scales use uint8 storage.",
+  "lesson": "Establish the effective quantization method, registered parameter dtype and attached loader for each branch. Identical checkpoint scale names do not imply identical runtime representation. In pinned DeepSeek-V4.1, the shared MLP inherits the ordinary Linear path. For block FP8 with E8M0 scales, Fp8LinearMethod registers float8_e8m0fnu scale parameters rather than uint8. For the separate [32,32] MXFP8 route, DeepseekV4FP8Config selects ModelOptLinearMethod with CkptCtx(scale_block_size=(32,32)); KMxfp8Static wraps the scale loader to view the checkpoint as uint8 and repeat the block rows before delegating. Absence of a model-level bitcast therefore does not establish lost exponent bytes on these inspected routes. Follow the attached loader, not only the model's load_weights loop.",
+  "avoid_when": "These are source mechanisms, not native model/weight-loading or GPU qualification. Reopen with an actual supported checkpoint/config whose destination dtype and full loader chain numerically convert exponent bytes without the needed reinterpretation. Do not invent uint8 parameters or force has_fused_shared_experts to bypass the real constructor. The separate padding/dimension allegation remains unproven without supported geometry; disproving one dtype premise does not make all shared-expert paths safe or establish measured Scout cost/miss improvement.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/30aded62d46dfcf52c815925a8acec5a8bebddc6/vllm/models/deepseek_v41/quant_config.py#L221-L246",
+      "note": "For LinearBase with [32,32] blocks and E8M0, dispatch returns ModelOptLinearMethod with the explicit checkpoint block context. Other Linear paths fall back to the inherited FP8 config. Static dispatch evidence only."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/30aded62d46dfcf52c815925a8acec5a8bebddc6/vllm/model_executor/layers/quantization/fp8.py#L326-L339",
+      "note": "The ordinary block-FP8 parameter factory receives scale_dtype=torch.float8_e8m0fnu when is_scale_e8m0 is true. Do not assume it shares the routed-MoE uint8 parameter representation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/30aded62d46dfcf52c815925a8acec5a8bebddc6/vllm/model_executor/layers/quantization/modelopt.py#L2288-L2344",
+      "note": "KMxfp8Static.get_scale_weight_loader accepts uint8/E8M0 checkpoint scales, performs view(uint8).repeat_interleave(block_rows,dim=0), then delegates to the supplied loader; create_weights attaches this wrapper to the scale parameter. No native execution was performed for this source adjudication."
+    }
+  ],
+  "status": "counterexample"
+}

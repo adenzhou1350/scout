@@ -1,0 +1,18 @@
+{
+  "id": "canonical-config-state-must-reload",
+  "title": "Keep normalized configuration state valid for saved reload",
+  "applies_when": "A configuration constructor accepts sentinel strings or aliases, normalizes them to another runtime value, and a public serializer later emits that normalized state for the same constructor to read.",
+  "lesson": "Test the real accepted-input -> load -> save -> reload path, not parse success or an invented invalid constructor call. Compare semantic runtime state, not raw-input equality: aliases can intentionally normalize. A literal sentinel can be required on input but erased in memory; writing that memory value back can make a previously accepted configuration unloadable. Prefer a narrowly justified serialized representation over weakening input validation. Include ordinary defaults, explicit representations, normalized aliases and intentionally rejected inputs. Keep separate quirks outside the repair until their supported contract is established. In the MuseSpark periodic-global case, restore all only in serialized output when that interval is present and runtime attention config is None; don't change runtime state or relax the constructor.",
+  "avoid_when": "Not every object promises save/reload or supports every option combination. Do not turn len(all)==3 accidentally admitting one NoPE cycle into evidence all NoPE combinations are supported. Config-level get_config/save_pretrained tests with synthetic local JSON are not official checkpoint, LLM/server, ROCm, real-weight, serving-quality or full-CI validation. A matching current file blob does not qualify the entire newer package. A local candidate, expected source apply, or earlier human review of another patch does not grant publication/DCO authority. Retain setup failures and actual caller retries in costs; known historical follow-ons are not prospective discovery-policy, cost or PR-conversion evidence.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ef5bcaa387632c9943f1e1cd0716354d75b99285/vllm/transformers_utils/configs/muse_spark.py#L220-L232",
+      "note": "Current constructor requires literal all with every_n_layers_global, then stores global_attn_cfg=None. Exact file blob747a132b matches source390836a3 used by the native check. This source link explains the mechanism, not public access to private test logs."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/ef5bcaa387632c9943f1e1cd0716354d75b99285/tests/transformers_utils/test_muse_spark_config.py",
+      "note": "Original module8/8 native CPU passes. A private regression using its DSpark fixture makes unchanged source8 pass/1 fail at saved reload; a two-line serializer candidate passes9/9, preserving the other seven observations. Exact source with older official CPU binaries, no real weights/LLM/ROCm/publication or prospective policy qualification. Private case: docs/references/muse_spark_config_roundtrip_native_case.md."
+    }
+  ],
+  "status": "validated"
+}

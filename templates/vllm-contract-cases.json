@@ -1,0 +1,47 @@
+[
+  {
+    "id": "auto-awq-moe-format-and-fallback",
+    "question": "Trace the actual AutoAWQ MoE selection, AWQ-to-standard weight conversion and resulting kernel quantization configuration. Check supported group size, zero-point and input-dtype preservation through the real caller. Existing fallback/config tests are evidence of intended behavior, not native execution. Do not duplicate an existing fallback repair; identify a concrete supported mismatch or abstain.",
+    "sources": [
+      {"role": "caller", "path": "vllm/model_executor/layers/quantization/auto_awq.py", "definition": "AutoAWQConfig.get_quant_method", "max_lines": 80},
+      {"role": "producer", "path": "vllm/model_executor/layers/quantization/auto_awq.py", "definition": "_convert_awq_to_standard_format", "max_lines": 100},
+      {"role": "consumer", "path": "vllm/model_executor/layers/quantization/auto_awq.py", "definition": "AutoAWQMoEMethod.get_fused_moe_quant_config", "max_lines": 60},
+      {"role": "test", "path": "tests/quantization/test_auto_awq.py", "definition": "test_auto_awq_quantization_method", "max_lines": 60}
+    ]
+  },
+  {
+    "id": "auto-gptq-moe-dynamic-loading",
+    "question": "Follow AutoGPTQ's per-layer configuration into supported MoE selection and loaded weight preparation. Check whether dynamic overrides, supported activation order, zero points or expert biases survive that path. A deliberately rejected configuration is not a bug; inspect the supplied existing regression before proposing any compatibility change. Require a concrete supported caller and discriminating native test plan.",
+    "sources": [
+      {"role": "caller", "path": "vllm/model_executor/layers/quantization/auto_gptq.py", "definition": "AutoGPTQConfig.get_quant_method", "max_lines": 60},
+      {"role": "selector", "path": "vllm/model_executor/layers/quantization/auto_gptq.py", "definition": "get_moe_quant_method", "max_lines": 50},
+      {"role": "producer", "path": "vllm/model_executor/layers/quantization/auto_gptq.py", "definition": "AutoGPTQMoEMethod.process_weights_after_loading", "max_lines": 110},
+      {"role": "consumer", "path": "vllm/model_executor/layers/quantization/auto_gptq.py", "definition": "AutoGPTQMoEMethod.get_fused_moe_quant_config", "max_lines": 60},
+      {"role": "test", "path": "tests/quantization/test_gptq_dynamic.py", "definition": "test_gptq_with_dynamic_desc_act_rejected", "max_lines": 30},
+      {"role": "test", "path": "tests/quantization/test_auto_gptq.py", "definition": "test_auto_gptq_moe_creates_zero_initialized_expert_biases", "max_lines": 40}
+    ]
+  },
+  {
+    "id": "experts-int8-online-scale-contract",
+    "question": "Trace the experts_int8 configuration's actual Int8OnlineMoEMethod producer into its selected INT8 kernel quantization configuration and model-startup test. Check weight/activation scale dtype, shape and per-token/per-channel contracts on a genuinely admitted backend. Do not force an invalid backend or duplicate the already investigated Humming checkpoint-scale repair. Return no_lead when the supported producer already satisfies the consumer.",
+    "sources": [
+      {"role": "caller", "path": "vllm/model_executor/layers/quantization/experts_int8.py", "definition": "ExpertsInt8Config.get_quant_method", "max_lines": 30},
+      {"role": "producer", "path": "vllm/model_executor/layers/quantization/online/int8.py", "definition": "Int8OnlineMoEMethod._quantize_weights", "max_lines": 70},
+      {"role": "selector", "path": "vllm/model_executor/layers/quantization/online/int8.py", "definition": "Int8OnlineMoEMethod._setup_kernel", "max_lines": 40},
+      {"role": "consumer", "path": "vllm/model_executor/layers/fused_moe/oracle/int8.py", "definition": "make_int8_moe_quant_config", "max_lines": 70},
+      {"role": "test", "path": "tests/quantization/test_experts_int8.py", "definition": "test_model_experts_int8_startup", "max_lines": 40}
+    ]
+  },
+  {
+    "id": "turboquant-kv-slot-store-decode-layout",
+    "question": "Trace TurboQuant's configured slot size through the attention KV-cache specification and actual store/decode layout consumers. First establish supported presets, head sizes and the selected backend. Check alignment/packing consistency for valid combinations, keeping KV-spec tests distinct from a native round trip. Missing source or a deliberately unsupported preset must not become a memory-corruption claim.",
+    "sources": [
+      {"role": "producer", "path": "vllm/model_executor/layers/quantization/turboquant/config.py", "definition": "TurboQuantConfig.slot_size_aligned", "max_lines": 30},
+      {"role": "caller", "path": "vllm/v1/attention/backends/turboquant_attn.py", "definition": "TurboQuantAttentionBackend.customize_spec", "max_lines": 40},
+      {"role": "caller", "path": "vllm/v1/attention/backends/turboquant_attn.py", "definition": "TurboQuantAttentionImpl._store_kv", "max_lines": 60},
+      {"role": "producer", "path": "vllm/v1/attention/ops/triton_turboquant_store.py", "definition": "triton_turboquant_store", "max_lines": 120},
+      {"role": "consumer", "path": "vllm/v1/attention/ops/triton_turboquant_decode.py", "definition": "_get_layout", "max_lines": 40},
+      {"role": "test", "path": "tests/quantization/test_turboquant.py", "definition": "TestTurboQuantKVCacheSpec.test_kv_cache_spec_sets_kv_quant_mode", "max_lines": 50}
+    ]
+  }
+]

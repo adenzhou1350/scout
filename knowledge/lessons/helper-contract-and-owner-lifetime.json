@@ -1,0 +1,118 @@
+{
+  "id": "helper-contract-and-owner-lifetime",
+  "title": "Check the caller contract and owner lifetime before repairing a helper",
+  "applies_when": "A validation, descriptor/global, identity/cache, field-loss or cleanup claim omits its callee, caller, owner or result assembly.",
+  "lesson": "Trace callees, supported callers and final assembly: validation or field application may be outside the excerpt. Check lifetime/API contracts, platform guards, references, cleanup, ordered spreads and maintainer decisions. Counterexamples guide evidence, not blanket rejection.",
+  "avoid_when": "Public helpers need no internal caller. Retention does not prevent mutation/races. Cleanup covers reached paths; never close caller-owned success streams. Revision-bound examples are not hardware/accuracy proof.",
+  "evidence": [
+    {
+      "url": "https://github.com/pelletier/go-toml/blob/686c980c47581bf19b6119b60e9a59f2aed04170/decode.go#L276-L311",
+      "note": "parseLocalDate checks length/calendar ranges, returns no rest. Missing caller checks do not prove trailing-input acceptance. Static."
+    },
+    {
+      "url": "https://github.com/pelletier/go-toml/pull/1066",
+      "note": "Maintainer held BinaryUnmarshaler expansion; closed after head-repo deletion, not merged. Unsupported is not automatically a bug."
+    },
+    {
+      "url": "https://github.com/qiniu/go-sdk/blob/5f8f7f02881515c3d88ee76a6b29097ac3c2c473/internal/clientv2/interceptor_anti_hijacking.go",
+      "note": "SDK v7.26.8 requires x-reqid/x-log or returns ErrMaliciousResponse. Plain 200/JSON is not SDK success."
+    },
+    {
+      "url": "https://github.com/qiniu/go-sdk/blob/5f8f7f02881515c3d88ee76a6b29097ac3c2c473/storage/bucket.go",
+      "note": "Stat/Copy/Delete use Background without a context argument; List forwarding or invented WithContext cannot fix them."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/juicefs/blob/8e7be7b2e810b833df95eb0cc8c57269ed383c0b/pkg/object/gs_upload_test.go",
+      "note": "Real SDK/local HTTP: upload-child cancellation aborts leaked Writers without partial commit/caller cancellation. Success controls pass; not live GCS."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/juicefs/blob/c136a937ebf46e08b375022782cee3a3f4122adf/pkg/object/download_body_test.go",
+      "note": "Rejected Qiniu/Dragonfly responses hide bodies. Local HTTP requires rejected-only Close; successful 200/206 remain caller-owned. Not cloud/reuse proof."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/b1a22b83d878d2f5dfe713f8e15cbe271fdce40c/src/infra/restart-request.ts#L57-L120",
+      "note": "Rejected session hooks do not revoke admitted requests. Native revocation controls are not full restart qualification."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/2f4808320cf81e6361b9bedd502aa1b9ec1b7ca7/src/infra/deferred-plugin-session-sources.ts#L183-L194",
+      "note": "Recovery reacquires the initial archive snapshot; newly appearing archives invalidate it. Deliberate freshness, not forgotten arguments."
+    },
+    {
+      "url": "https://github.com/encode/httpcore/blob/10a658221deb38a4c5b16db55ab554b0bf731707/httpcore/_async/http2.py#L165-L169",
+      "note": "handle_async_request shields _response_closed on BaseException; the iterator closes at L579-585. StreamReset-only excerpts omit owning cleanup."
+    },
+    {
+      "url": "https://github.com/encode/httpcore/blob/10a658221deb38a4c5b16db55ab554b0bf731707/tests/_async/test_http2.py#L130-L173",
+      "note": "Native RST_STREAM rejection then same-connection success lies beyond line100. Not universal semaphore/cancellation proof."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/f45c004e18d22222356928eac0a5c26d7af3398f/examples/checkpoint_engine/update.py",
+      "note": "torchrun initializes rank before the helpers. Import-only/120-line excerpts miss this; no distributed-execution claim."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/2ff52e3ceb0bcfdc8ba1dd0367b39ce0370bbfaf/python/sglang/srt/layers/quantization/base_config.py#L165",
+      "note": "get_supported_act_dtypes is an abstract instance method regardless of receiver spelling."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/2ff52e3ceb0bcfdc8ba1dd0367b39ce0370bbfaf/python/sglang/srt/model_loader/loader.py#L261",
+      "note": "The loader calls quant_config's instance; class-only TypeError is not this caller's regression."
+    },
+    {
+      "url": "https://github.com/sgl-project/sglang/blob/99c59a2ea62f32fd5497eceaf2ed18cad33389db/python/sglang/srt/layers/attention/minimax_sparse_backend.py#L1496",
+      "note": "forward_extend retains forward_batch during identity checks; omitting it fabricates id reuse. Static, not NPU evidence."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/5129c0af2eebd9d8a50a5e01bf976e0502c27161/src/infra/update-runner-git-runtime.ts#L30-L36",
+      "note": "Windows requires nonzero dev/ino, so self-comparison can fail; retained identity is checked after rename. Not all-race proof."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/c4f5599a74a857013af36a8538bb6b8668779c8b/src/infra/state-migrations.plugin-doctor.ts#L267-L277",
+      "note": "migrated spreads before combined notices. Empty collected notices preserve prior fields; the conditional alone is misleading."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/bf3f9d7256f25ef80cde36dbb2c2061d085e9eea/src/infra/update-candidate-canary.ts#L645-L718",
+      "note": "Outer catch records JSON.parse failures and returns error. Earlier windows omit it; source evidence, not native coverage."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/blob/9deb117bfb8aad2bd08ed781238483be3dec9810/flashinfer/comm/mnnvl_cutedsl/config.py",
+      "note": "resolve matches shape then validates capacity. Shape-only supports cannot replace capacity checks or prove hardware support."
+    },
+    {
+      "url": "https://github.com/flashinfer-ai/flashinfer/issues/5325",
+      "note": "Support-query OR documented fallback with validated profiles is permitted, not an invented API mandate or backend proof."
+    },
+    {
+      "url": "https://github.com/adenzhou1350/juicefs/blob/eff22d2d246f97934b99d8dd8e847693a14dca3e/pkg/object/listall_context_cancellation_test.go",
+      "note": "SDK cancellation leaves ListAll retry alive. Native/race cancel/backoff/503 controls cover draining receivers, not blocked consumers/all backends."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/pull/7136",
+      "note": "Closed/unmerged prior work covers retry cancellation, token recovery/backoff. No novelty or broader-patch qualification from the narrow test."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/8bb7fb2f0fb33fbb74ede9243f4488a9b10a354f/src/infra/package-update-steps.ts#L529",
+      "note": "The 2026.8.1 exception admits lifecycle, not final validation. Recollecting errors after their cause is cleared is not resurrection."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/8bb7fb2f0fb33fbb74ede9243f4488a9b10a354f/src/infra/package-lifecycle.ts#L418",
+      "note": "Completion promotes legacy state, runs pre/postinstall, then rejects pending markers. Nine native interruption/retry cases, not published-package/full-CLI proof."
+    },
+    {
+      "url": "https://github.com/openclaw/openclaw/blob/8bb7fb2f0fb33fbb74ede9243f4488a9b10a354f/scripts/preinstall-package-manager-warning.mjs#L342",
+      "note": "Preinstall removes the guard only after Node validation. A fixture retaining it cannot assume success; trace removal, not waive final inventory errors."
+    },
+    {
+      "url": "https://github.com/spf13/afero/blob/eb6a92826ea568e3f40ab91fcbda8d2b38b61d3e/mem/file.go",
+      "note": "SetUID/SetGID/FileInfo.Sys lock FileData's mutex. No outer Chown lock does not mean unlocked access; separate setters do not promise an atomic pair. Static, not all-race proof."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/discussions/7690#discussioncomment-18936541",
+      "note": "Answer selected by myangitzh: NewVFS is one-per-process; multi-volume clients use pkg/fs.NewFileSystem. Repeat-constructor behavior is real, not a supported mount failure or shallow-reset mandate."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/390836a3936629475696a2416378cf2f2aee8827/vllm/transformers_utils/config.py#L982-L987",
+      "note": "get_config reapplies hf_overrides_kw/fn. Native CPU controls + regressions 8/8; old binaries, no LLM/GPU/full-CI claim. Parser pop alone does not prove field loss."
+    }
+  ],
+  "status": "validated"
+}

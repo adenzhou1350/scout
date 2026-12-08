@@ -1,0 +1,18 @@
+{
+  "id": "agentless-sdk-timeout-retry-boundary",
+  "title": "Agentless SDK request timeouts are not retry-loop deadlines",
+  "applies_when": "Using Agentless API helpers as a published-method control or claiming that their timeout/max_retries parameters enforce a whole investigation or provider-attempt budget. Inspect the exact source and real SDK request shape first.",
+  "lesson": "At Agentless main5ce5888, both request helpers accepted timeout but omitted it from the SDK constructors. The exact complete source module with OpenAI3.35.1/Anthropic1.15.0 and synthetic loopback HTTP passed4 healthy controls but failed2 short-timeout regressions. PR90 forwards timeout and the same6 tests pass. This fixes per-SDK-request timeouts only: with outer max_retries=1, each short-timeout candidate still sent3 HTTP attempts because SDK retries remained enabled, whereas the original returned a delayed successful response. Outer backoff also remains. A bounded external relay is still needed for a declared one-provider-attempt experiment; do not silently change a frozen published-method control to the patch. An initial factory-based Anthropic control failed before HTTP: SDK1.15 rejects temperature emitted by create_anthropic_config. Final timeout tests use minimal SDK-valid dictionaries through the real request helper; factory/decoder compatibility is not repaired or qualified. Preserve preparation errors instead of stripping behavior-changing generation settings and calling the complete pipeline valid.",
+  "avoid_when": "Exact SDK versions and message APIs can change these observations. This is one Agentless helper-level HTTP control, not complete SWE-bench, prompt-cache, learned localization/repair, token-quality, throughput, dollar savings, cross-framework default policy or selection efficacy. Local synthetic usage is not provider billing. The Ready PR is unmerged and maintainer/official-CI acceptance is separate.",
+  "evidence": [
+    {
+      "url": "https://github.com/OpenAutoCoder/Agentless/blob/5ce5888b9f149beaace393957a55ea8ee46c9f71/agentless/util/api_requests.py",
+      "note": "Original complete OpenAI and Anthropic helper source: ignored constructor timeout, retained SDK and outer retries, and post-exception elapsed logging. No function extraction or SDK stub was executed."
+    },
+    {
+      "url": "https://github.com/OpenAutoCoder/Agentless/pull/90",
+      "note": "Owner-qualified Ready PR18220f2: real SDK HTTP tests4pass2fail ->6pass; both providers retain fast/relaxed-timeout controls. Full pinned applicable pre-commit passes. Native known factory incompatibility remains disclosed; no complete workflow, real model/API, performance or paper claim."
+    }
+  ],
+  "status": "validated"
+}

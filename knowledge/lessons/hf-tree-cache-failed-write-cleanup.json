@@ -1,0 +1,26 @@
+{
+  "id": "hf-tree-cache-failed-write-cleanup",
+  "title": "Tree-cache write failures can accumulate temporary files",
+  "applies_when": "Reviewing huggingface_hub repository tree-cache failure handling or encountering temporary-file growth while reconstructing unreadable cached metadata.",
+  "lesson": "At5077876d472b, write_tree_cache creates a tempfile but catches write/replace OSError without removing it. A complete-module real Windows diagnostic uses an unreadable/corrupt cache JSON (read miss matching the snapshot_download writer condition), then holds that existing target open without delete sharing. Three writes leave1/2/3 temporary files, and a later successful retry leaves3. An isolated local7-line cleanup fix yields0/0/0 and preserves nonfatal errors, prior bytes during failure, and successful recovery. Windows unchanged regression cohort is22pass/2fail ->24pass. Linux full module21pass/2fail/1original Windows-only skip ->23pass/1skip; strict four-case Linux cohort2pass/2fail ->4pass.",
+  "avoid_when": "Issue5289 is ours; the community asks for an issue before implementation PRs and usually prefers maintainer implementation. The validated local patch is retained but no PR or merge exists. Follow maintainer response/current author work before publishing code. First diagnostic had a healthy-cache writer-precondition gap, corrected by a real corrupt-cache read miss. Unit fault injection and native Windows sharing errors are separate evidence. No actual snapshot download, live Hub/Xet/model, full suite, disk-fill stress, performance or study effectiveness was qualified. Full Linux strict capture stays INCONCLUSIVE due to its original platform skip. Cleanup can still fail; do not promise guaranteed deletion.",
+  "evidence": [
+    {
+      "url": "https://github.com/huggingface/huggingface_hub/issues/5289",
+      "note": "Published/read-back issue with runnable synthetic reproduction, real-Windows observations, before/after scoped native counts and sanitized environment. Not a PR."
+    },
+    {
+      "url": "https://github.com/huggingface/huggingface_hub/blob/5077876d472bf0fbd8525b9dbb60f968c31f5302/src/huggingface_hub/_tree_cache.py",
+      "note": "Complete unchanged original writer; native fault and local repair retained in docs/reproductions/hf-tree-cache-cleanup."
+    },
+    {
+      "url": "https://github.com/huggingface/huggingface_hub/blob/5077876d472bf0fbd8525b9dbb60f968c31f5302/src/huggingface_hub/_snapshot_download.py#L281-L298",
+      "note": "Actual caller only writes on a tree-cache read miss; a healthy cached listing bypasses the writer."
+    },
+    {
+      "url": "https://github.com/huggingface/huggingface_hub/blob/5077876d472bf0fbd8525b9dbb60f968c31f5302/CONTRIBUTING.md",
+      "note": "Requests bug reports as issues first and generally maintainer-owned code implementation; direct unsolicited code PR publication was stopped."
+    }
+  ],
+  "status": "validated"
+}

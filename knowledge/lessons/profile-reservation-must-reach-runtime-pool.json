@@ -1,0 +1,26 @@
+{
+  "id": "profile-reservation-must-reach-runtime-pool",
+  "title": "Profile the runtime pool and separate transient allocations",
+  "applies_when": "Reviewing GLM pooled sparse-indexer profiling, locked WorkspaceManager capacity or another startup reservation whose runtime consumer allocates from a specific shared pool.",
+  "lesson": "At vLLM7b77ed5, GLM's AMD profiling branch allocates max decode/prefill logits with torch.empty, while paged decode logits request WorkspaceManager storage. An ordinary heap tensor does not itself grow that manager's recorded capacity. The generic ROCm profiling path separately reserves decode workspace and a transient prefill logits cap. Trace both the allocation owner and simultaneous lifetimes before replacing a profiling sentinel: changing its pool alone can discard the separate prefill-peak accounting. Follow the actual model/backend caller, row bound and context/pool width; a generic-path fix does not automatically cover a model-specific branch.",
+  "avoid_when": "This is exact-source guidance, not independent GLM/ROCm, MI308X, GPU, serving or peak-memory validation. Follow report64874 and current related work before proposing a competing repair. A CPU import/tensor smoke does not qualify every allocator API: if torch.accelerator.empty_cache fails before a WorkspaceManager request, retain that failed environment route rather than replacing it with a no-op and claiming the reported lock failure or a fix was reproduced. CPU-only component failure does not establish a CPU-inference defect or refute the ROCm report. Uniform/ragged decode-layout evidence is a separate mechanism.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/7b77ed581d92fa14e34ab43344837bb1ca1b4257/vllm/models/glm5next/amd/sparse_indexer.py",
+      "note": "Read complete profiling branch, capped worst-case decode rows and ordinary torch.empty sentinel; followed prefill call and paged decode consumer. Raw Git blob bytes verified. No AMD execution."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/62860",
+      "note": "Merged generic decode-reservation fix. Current7b77ed5 generic profiling code was independently read; the public feedback below links its exact lines. This is related-work/source evidence, not a whole-model measurement or a full-file retrieval association for every ROCm indexer operation."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/7b77ed581d92fa14e34ab43344837bb1ca1b4257/vllm/v1/worker/workspace.py",
+      "note": "Complete manager checks its own workspace size on lock/growth and calls torch.accelerator.empty_cache when growing. An available Python import is not evidence that this operation executes in a CPU-only stack."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/issues/64874#issuecomment-6543401349",
+      "note": "Published and read-back source-only feedback; reporter owns the MI308X failure, with no independent native AMD qualification or competing PR."
+    }
+  ],
+  "status": "hypothesis"
+}

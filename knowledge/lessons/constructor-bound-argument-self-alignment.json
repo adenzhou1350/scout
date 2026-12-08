@@ -1,0 +1,14 @@
+{
+  "id": "constructor-bound-argument-self-alignment",
+  "title": "Align constructor positional checks after excluding self",
+  "applies_when": "Reviewing vLLM support_torch_compile/_support_torch_compile constructor annotations, positional validation, inspect.signature(old_init), or the separate generic/string isinstance lead.",
+  "lesson": "At the cited exact decorators blob, sig.parameters includes self while args does not. A complete-module native CPU constructor comparison finds both a valid mixed-type call rejected and an invalid first value silently accepted. Omitting only the first annotation repairs those two cases and retains three controls (five identical tests pass). Use differently typed values as well as same-type controls: the latter can hide an indexing error. The original diagnostic additionally observes parameterized generic/string isinstance failures, but the one-line self-offset candidate does not fix those separate constraints. Keep constructor binding, runtime-checkable annotations and compilation lifecycle as distinct contracts.",
+  "avoid_when": "This is not a general annotation/type-checking implementation, a supported production model failure, full current vLLM/CI qualification, performance claim, published PR or prospective policy gain. The complete target file ran against installed vLLM0.32/Torch2.13 dependencies, not a fully installed current main. Retain the original pre-target guard assertion failure; do not disable GPU startup protection to assert zero initialization. Check actual caller semantics, current source, ownership, contribution cap and human review before delivery. Do not extrapolate the skip-self repair to arbitrary varargs or generic validation.",
+  "evidence": [
+    {
+      "url": "https://github.com/vllm-project/vllm/blob/8fae0ff58bae8bde68b52bf3e547432250763e5c/vllm/compilation/decorators.py#L383-L403",
+      "note": "Public source independently supports inclusion of self in inspect.signature(old_init) and its zip with self-excluding args. Native owner controls and narrow candidate results are retained in the repository case record; this public URL alone does not prove their execution or readiness."
+    }
+  ],
+  "status": "validated"
+}

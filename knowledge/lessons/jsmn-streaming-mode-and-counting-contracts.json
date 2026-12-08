@@ -1,0 +1,30 @@
+{
+  "id": "jsmn-streaming-mode-and-counting-contracts",
+  "title": "JSMN incremental parsing depends on mode and counting lifecycle",
+  "applies_when": "Reviewing zserge/jsmn jsmn.h, README.md, test/tests.c, JSMN_STRICT, JSMN_PARENT_LINKS, primitive continuation, parser->toknext or tokens=NULL counting. Recheck the exact current source before reusing these observations.",
+  "lesson": "At base 25647e692c7906b96ffd2b05ca54c097948e879c, non-strict primitive input-boundary continuation is the already reported issue179. Its collaborator discussion calls non-strict behavior undefined; README streaming language does not establish every-mode equivalence. A frozen independent finite audit found no whole-input mismatches and 44 correlated streaming records across two non-strict configurations, representing22 affected documents and one existing mechanism, not44 new bugs. Strict configurations were clean only on that finite corpus. Separate NULL-token cumulative counting is author-owned PR252, head2e4155b3a48a914c7db4ad1762f9c5eaa1110dc4. An independent Linux GCC12.2 C89 consumer across four macro configurations reproduced whole/incremental counts5/0 on base and5/5 on that head; explicit reset before token population returned5 in both. All four original head Make targets passed18/17/18/17. Support that existing fix with evidence instead of opening a competing PR.",
+  "avoid_when": "Do not infer malformed-input validation, every JSON lexical form, arbitrary chunk boundaries, sanitizer safety, performance, Windows or full CI. The finite audit used600 generated cases/414 distinct documents and one midpoint for435 container-root cases, integers only. Counting and token-populating paths are different contracts; retain the explicit jsmn_init reset between phases. The head leaves issue179 boundary behavior unchanged. Issue180 closed unmerged, so do not describe it as an upstream fix. A current source/contract change or distinct supported witness can reopen review. This evidence establishes no model comparison, paper efficacy or measured knowledge-reuse savings.",
+  "status": "counterexample",
+  "evidence": [
+    {
+      "url": "https://github.com/zserge/jsmn/blob/25647e692c7906b96ffd2b05ca54c097948e879c/jsmn.h",
+      "note": "Pinned original implementation. Native counts are independently retained observations, not conclusions from this URL alone."
+    },
+    {
+      "url": "https://github.com/zserge/jsmn/issues/179#issuecomment-603518756",
+      "note": "Collaborator describes the undefined non-strict mode contract; issue179 already reports the primitive streaming boundary mechanism."
+    },
+    {
+      "url": "https://github.com/zserge/jsmn/pull/180",
+      "note": "Existing attempted fix closed unmerged; do not count the historical issue as novel or assume a merged resolution."
+    },
+    {
+      "url": "https://github.com/zserge/jsmn/blob/2e4155b3a48a914c7db4ad1762f9c5eaa1110dc4/README.md",
+      "note": "Peer PR252 documents counting reset and the existing non-strict boundary limitation. Exact head matters."
+    },
+    {
+      "url": "https://github.com/zserge/jsmn/pull/252#issuecomment-6462448544",
+      "note": "Our independent Linux original-Make and C89 before/after verification, including full consumer and scope exclusions; this is another author's PR."
+    }
+  ]
+}

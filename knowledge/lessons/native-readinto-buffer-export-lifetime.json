@@ -1,0 +1,18 @@
+{
+  "id": "native-readinto-buffer-export-lifetime",
+  "title": "Remove readinto copies without retaining the destination through native errors",
+  "applies_when": "A Python ctypes readinto wrapper allocates a temporary bytes result before copying into a writable destination, or a native error prevents that destination from resizing.",
+  "lesson": "Trace the actual buffered caller before measuring: BufferedReader.read can reach the raw readinto method even when raw read does not. For a synchronous native read, pin a writable contiguous byte view only for the call and bound each native count. Passing the ctypes from_buffer array itself can let retained call arguments keep the buffer exported after an error. In the observed JuiceFS wrapper, passing its address while holding the local array through the call, then deleting the array in finally, releases that export even with the exception retained. Compare against a deliberately bad array-argument control using the real native error, and attempt destination resize before dropping the exception. Verify byte counts, position, EOF, typed/sliced buffers and full data hashes. Direct writes into the destination change error atomicity: a later native error may leave partial data there; document and test that explicitly.",
+  "avoid_when": "An address alone does not own memory and is unsafe if the native operation outlives the call; asynchronous APIs require a different lifetime contract. Do not call this storage zero-copy or infer cloud/FUSE throughput from process RSS. The private current-source Linux Python3.12.3/Go1.25.10 SQLite/file comparison showed local allocation reduction; it is not a general benchmark, full CI result or proof of Scout discovery/conversion efficacy. This was a manually selected owner investigation, not an automatic Scout finding.",
+  "evidence": [
+    {
+      "url": "https://github.com/juicedata/juicefs/pull/7865",
+      "note": "Ready PR head130a5177e: 8 selected SDK instances and330 SDK-versus-FileIO cells pass per arm. A real native error retained the destination in the array-argument negative control, but not the address/local-lifetime candidate. Local256MiB+1 fresh-process B/C/C/B raw-readinto median peak RSS906→404MiB; default buffered read654→394MiB. CI was in progress at publication, not claimed complete. Detailed private protocol and limitations are summarized in docs/references/juicefs_readinto_memory_20261117.md."
+    },
+    {
+      "url": "https://github.com/juicedata/juicefs/blob/130a5177e01afef1908344d720e0355f0cf17402/sdk/python/juicefs/juicefs/juicefs.py",
+      "note": "Exact submitted implementation retains existing4MiB native chunking, passes the pinned destination address, deletes the local export in finally and advances the file position only after successful completion. The public tests include a late-read failure; docs disclose partial destination modification."
+    }
+  ],
+  "status": "validated"
+}

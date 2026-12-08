@@ -1,0 +1,26 @@
+{
+  "id": "optional-state-presence-versus-gradient-demand",
+  "title": "Separate optional recurrent state presence from gradient demand after normalization",
+  "applies_when": "A custom-autograd recurrent operator accepts an optional initial state, normalizes tensor layout inside Function.forward, and conditionally allocates its state-gradient buffer; the verified mechanism case is FLA delta-rule.",
+  "lesson": "Trace three decisions separately: whether h0 exists and must be read, whether the original input needs a gradient, and whether a dh0 destination was allocated. Guard the state-gradient store by destination presence while preserving h0 reads: a frozen state still contributes to other gradients. A contiguous copy created inside custom-autograd forward can lose requires_grad even when the original input needs a gradient. Pass ctx.needs_input_grad for the original argument to the backward allocator instead of inferring demand from saved transformed-tensor metadata; verify the context index against the actual Function signature. This repair was tested through FLA delta-rule's public entrypoint on native Windows CUDA SM89 with Torch 2.11.0+cu128 and Triton Windows 3.6.0.post26. The baseline failed three cases at null dh0 pointer compilation (strided trainable, frozen dense/scalar-beta, and frozen packed/vector-beta including an empty segment); five controls passed. The candidate passed all eight cases, comparing outputs, final states and every supported gradient to the unchanged naive reference at the original 0.006/0.008 tolerances. Both arms used the same one-line Windows fixture path normalization and read-only audit: the three original allocator guards were active and each case produced three observed nonempty CUDA NaN-filled allocations. Earlier exact-kernel offline compilation and a generic CPU saved-state probe explain the mechanism, while the native A/B establishes this bounded repair. Retain contiguous, strided, frozen and absent-state controls; source-pattern matching alone is not sufficient to modify another operator.",
+  "avoid_when": "Native numerical evidence covers eight small FP16 input / FP32 state cases on one SM89 device, B=1 or 2, T=17, H=2, K=16 and V=32/45/64, dense and packed layouts with scalar/vector beta. This is not a full operator/model suite, other-device/backend result, higher-order-autograd result, performance conclusion or upstream acceptance. The Windows fixture received only Path(...).as_posix() normalization so its original tests/ops path predicate actually enabled NaN poisoning; it is not an entirely unmodified test environment. Offline Triton 3.9 SM103 compilation had no GPU launches and must not be presented as SM103 numerical validation. A contiguous no-op may retain the original tensor, and existing wrappers may already preserve gradient demand. Do not skip h0 reads when its gradient is unnecessary or allocate unsupported gradients to hide a null destination. Public references below document the contracts and baseline code; native repair results come from the separately retained local A/B evidence and are not certified by those URLs.",
+  "evidence": [
+    {
+      "url": "https://docs.pytorch.org/docs/2.11/generated/torch.autograd.Function.backward.html",
+      "note": "ctx.needs_input_grad records a boolean gradient requirement for each original Function input. The backward interface can return None for an input that does not need a gradient."
+    },
+    {
+      "url": "https://github.com/fla-org/flash-linear-attention/blob/b3d07a5e4f75efa6a2f67c3742775ec2750cdb29/fla/ops/delta_rule/fused_recurrent.py#L105-L240",
+      "note": "The pinned backward kernel uses h0 presence for both the dh0 store and later h0 reads, although the host allocator can pass dh0=None. This is source evidence, not a native run."
+    },
+    {
+      "url": "https://github.com/fla-org/flash-linear-attention/blob/b3d07a5e4f75efa6a2f67c3742775ec2750cdb29/fla/ops/delta_rule/fused_recurrent.py#L316-L444",
+      "note": "The allocator derives dh0 from saved initial_state.requires_grad; Function.forward is decorated with input_guard and saves the resulting initial_state. Preserve original argument gradient demand separately when assessing a repair."
+    },
+    {
+      "url": "https://github.com/fla-org/flash-linear-attention/blob/b3d07a5e4f75efa6a2f67c3742775ec2750cdb29/fla/utils/decorators.py#L90-L133",
+      "note": "input_guard calls contiguous on tensor inputs. The copy versus no-op distinction matters for a state normalized inside custom autograd forward."
+    }
+  ],
+  "status": "validated"
+}
