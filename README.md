@@ -36,7 +36,7 @@ You choose the model, where it runs, and the budget.
 
 ### See where each investigation stands
 
-The dashboard brings sources, model assessments, follow-ups, and recorded PRs together.
+The dashboard brings sources, model assessments, and follow-ups together.
 It also shows when work needs more context, has failed, or is waiting for new material.
 
 <details>

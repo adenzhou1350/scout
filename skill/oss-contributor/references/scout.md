@@ -137,8 +137,7 @@ For a genuinely new instance, `init` creates its Scout database explicitly.
 Read commands never initialize a missing root. To send a reviewed public-source
 packet to the existing queue, use `submit --packet <PACKET_JSON>`; existing Scout
 validation, duplicate handling and budget admission still apply. Enqueuing is
-not immediate execution or permission to publish. Do not start the separate
-delivery worker just to read leads.
+not immediate execution or permission to publish.
 
 The `scout knowledge` command queries the selected Scout instance's library.
 The packaged lesson snapshot is available through the separate `knowledge` command.
@@ -171,8 +170,7 @@ Keep reusable lessons separate from an issue's ownership and deferral notes.
 Scout and the packaged library are separate snapshots; synchronize reviewed
 updates explicitly. Retrieval alone does not prove a lesson was used or useful.
 
-PR creation/updates use the user's GitHub tools and authorized scope. Scout's
-`mark_pr` records an existing URL; it does not create a PR or certify readiness.
+PR creation and updates use the user's GitHub tools and authorized scope.
 
 For code maintenance, see the [control code map](architecture.md). It explains
 the client/bridge boundary and the invariants behind the less obvious comments.
