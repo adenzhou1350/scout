@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Export this repository's self-contained contributor skill to a fresh directory.
 
-Only skill/oss-contributor is a source. Scout's own knowledge library and private
-runtime are separate; neither is substituted into the agent's portable bundle.
+Only the repository license and skill/oss-contributor files are exported.
+Scout's own knowledge library and private runtime remain separate.
 """
 
 from __future__ import annotations
@@ -81,7 +81,8 @@ def export_skill(source_root: Path, destination: Path) -> dict:
     destination = destination.expanduser().absolute()
     if destination.exists() or destination.is_symlink():
         raise ValueError("destination already exists; choose a fresh directory")
-    mappings = [(f"{SKILL_DIRECTORY}/{name}", name) for name in SKILL_FILES]
+    mappings = [("LICENSE", "LICENSE")]
+    mappings.extend((f"{SKILL_DIRECTORY}/{name}", name) for name in SKILL_FILES)
     lessons = sorted((root / SKILL_DIRECTORY / "knowledge/lessons").glob("*.json"))
     if not lessons:
         raise ValueError("skill has no knowledge/lessons JSON files")
@@ -105,10 +106,10 @@ def export_skill(source_root: Path, destination: Path) -> dict:
         "This bundle copies exact local working-tree bytes, including modified or",
         "untracked files. It is not an export of HEAD; the revision above is context",
         "only. The SHA-256 values below identify the actual bundled files.",
-        "Existing file-level attribution and license terms are retained.",
+        "The repository license is included unchanged as LICENSE; existing file-level notices are retained.",
         "",
-        "Only the listed files under skill/oss-contributor and its own lesson JSON",
-        "files are included. Scout's root-level knowledge library, runtime records,",
+        "Only the repository LICENSE, listed files under skill/oss-contributor and",
+        "its own lesson JSON files are included. Scout's root-level knowledge library, runtime records,",
         "caches, private execution",
         "configuration, the Scout engine and hardware tools are not bundled.",
         "The included Scout bridge operates an explicitly configured external instance.",

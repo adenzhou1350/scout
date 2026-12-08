@@ -72,3 +72,5 @@ Detailed guides are currently in Chinese.
 ---
 
 Services run from reviewed source snapshots. Credentials, queues, and logs stay in private runtime directories.
+
+Licensed under [MIT](LICENSE). The [vLLM test fixture](tests/fixtures/pinned-evidence-aliases-20261113.json) retains [Apache-2.0](LICENSES/Apache-2.0.txt).

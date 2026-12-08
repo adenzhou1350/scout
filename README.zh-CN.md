@@ -71,3 +71,5 @@ python scout.py dashboard --root runs/scout
 ---
 
 运行服务使用审阅过的源码快照。凭据、队列与日志保留在私有运行目录。
+
+采用 [MIT 许可证](LICENSE)。[vLLM 测试样例](tests/fixtures/pinned-evidence-aliases-20261113.json)保留 [Apache-2.0 许可](LICENSES/Apache-2.0.txt)。

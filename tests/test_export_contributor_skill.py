@@ -33,7 +33,7 @@ class ContributorSkillExportTests(unittest.TestCase):
 
     def fixture(self):
         source = self.directory / "source checkout"
-        paths = [f"skill/oss-contributor/{name}" for name in exporter.SKILL_FILES]
+        paths = ["LICENSE", *(f"skill/oss-contributor/{name}" for name in exporter.SKILL_FILES)]
         paths += [path.relative_to(ROOT).as_posix()
                   for path in (SKILL_ROOT / "knowledge/lessons").glob("*.json")]
         for relative in paths:
@@ -116,6 +116,7 @@ class ContributorSkillExportTests(unittest.TestCase):
         with patch.object(exporter, "source_revision", return_value="a" * 40):
             exporter.export_skill(source, self.destination)
         expected = {name: (source / "skill/oss-contributor" / name).read_bytes() for name in exporter.SKILL_FILES}
+        expected["LICENSE"] = (source / "LICENSE").read_bytes()
         expected.update({path.relative_to(source / "skill/oss-contributor").as_posix(): path.read_bytes()
                          for path in (source / "skill/oss-contributor/knowledge/lessons").glob("*.json")})
         actual = self.tree_bytes(self.destination)
@@ -139,10 +140,17 @@ class ContributorSkillExportTests(unittest.TestCase):
 
     def test_missing_required_reference_does_not_create_destination(self):
         source = self.fixture()
-        (source / "skill/oss-contributor/references/tools.md").unlink()
-        with self.assertRaisesRegex(ValueError, "required source file is missing"):
-            exporter.export_skill(source, self.destination)
-        self.assertFalse(self.destination.exists())
+        for relative in ("LICENSE", "skill/oss-contributor/references/tools.md"):
+            with self.subTest(missing=relative):
+                path = source / relative
+                original = path.read_bytes()
+                path.unlink()
+                try:
+                    with self.assertRaisesRegex(ValueError, "required source file is missing"):
+                        exporter.export_skill(source, self.destination)
+                    self.assertFalse(self.destination.exists())
+                finally:
+                    path.write_bytes(original)
 
     def test_copy_failure_leaves_no_discoverable_skill_entry(self):
         original_open = Path.open

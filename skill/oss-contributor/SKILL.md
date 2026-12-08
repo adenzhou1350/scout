@@ -1,5 +1,6 @@
 ---
 name: oss-contributor
+license: MIT
 description: Investigate an upstream issue or Scout lead, reproduce and validate a focused repair, and prepare or maintain a contribution. Also configure, start, stop, and read an explicitly bound Scout instance while retaining its model backend and queue. Ordinary local edits do not need this workflow.
 metadata:
   short-description: Useful upstream fixes with reproducible evidence

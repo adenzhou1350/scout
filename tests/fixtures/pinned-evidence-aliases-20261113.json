@@ -1,5 +1,7 @@
 {
   "SPDX-License-Identifier": "Apache-2.0",
+  "SPDX-FileCopyrightText": "Copyright contributors to the vLLM project",
+  "modifications": "Selected source excerpts with displayed line numbers, serialized as citation-validation test cases.",
   "scope": "Sanitized public-source excerpts and citation forms from five exposed engineering cases; no raw queue records, private configuration, model efficacy or prospective benchmark claim",
   "cases": [
     {
