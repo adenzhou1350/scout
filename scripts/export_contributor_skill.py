@@ -17,7 +17,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_PROJECT = "https://github.com/adenzhou1350/scout-release"
+SOURCE_PROJECT = "https://github.com/adenzhou1350/scout"
 SKILL_DIRECTORY = "skill/oss-contributor"
 SKILL_FILES = (
     "SKILL.md",
