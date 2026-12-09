@@ -8,42 +8,33 @@
 
 ![Scout 调查问题，作者与 Agent 复现和修复，上游社区评审；我们的 113 个 PR 已合入 23 个项目](docs/assets/scout-overview-zh-CN.svg)
 
-选好仓库、模型和预算，Scout 持续查源码、追 Issue、找相关 PR。
-接手时，你的编程 Agent 已经知道**哪里可能有问题、别人是否在修、下一步该试什么**，
-可以直接继续调查、写复现、改代码。
+想给一个项目提 PR，得先翻源码和 Issue，看看问题是否还在、有没有人在修。
+Scout 持续做这部分调查，保留相关代码、讨论和下一步建议。
+你可以让编程 Agent 从这些材料接着复现和修复。
 
 我们的开源贡献已合入 **vLLM、SGLang、TensorRT-LLM、FlashInfer** 等项目。
 **[查看全部已合入 PR →](https://github.com/search?q=is%3Apr+is%3Apublic+author%3Aadenzhou1350+sort%3Aupdated-desc+is%3Amerged&type=pullrequests)**
 
-## Scout 帮你做什么
+## 和你已有的 Agent 一起用
 
-**持续调查** → **带上下文的线索** → **Agent 复现与修复** → **上游评审**
-
-| 能力 | Scout 怎么做 |
-| --- | --- |
-| **盯住你关心的仓库** | 按源码范围跟踪代码和 Issue，把值得继续看的疑点找出来。 |
-| **先看看别人做过什么** | 一起查相关 PR、已有讨论和之前的结论，让 Agent 接手时有据可查。 |
-| **把调查接着做下去** | 通过 Skill 读取原始材料和下一步，继续复现与修复。 |
-| **预算和进度留在手里** | 控制调用预算，随时启停；队列、历史调查和经验都保留。 |
-
-### 接入你已有的 Agent
-
-通过 [oss-contributor Skill](docs/skill-control.md) 连接实例后，可以直接说：
+先按[上手步骤](docs/quickstart.md)配好仓库和模型，再安装 [oss-contributor Skill](docs/skill-control.md)、连接 Scout 实例。
+之后可以直接对 Codex / Claude Code 说：
 
 > 看看 Scout 最近找到的线索，挑一个值得修的问题，先复现再改。
 
-Scout 负责持续调查，你的编程 Agent 负责实现。HTTP 后端支持 OpenAI 兼容接口，
-模型、运行位置和预算都由你选择。
+你可以给 Scout 选用费用较低的模型做后台调查，让编程 Agent 接手需要动手的部分。
+HTTP 后端支持 OpenAI 兼容接口，可以设置请求和 token 预算，见[模型配置](docs/models.md)。
 
-### 跑到哪一步，打开看板就知道
+## 查看调查进度
 
-看板把来源材料、模型判断和后续跟进放在同一处。
-遇到缺少上下文、运行失败或等待新材料，也能看到停在哪一步。
+看板里能看到线索来自哪段代码或讨论、模型为什么认为值得继续查，以及后续跟进到了哪一步。
+缺少材料、失败或等待中的任务也会保留。
+停止后，队列、历史调查和经验会保留，之后可以继续运行。
 
 <details>
 <summary>看看运行界面</summary>
 
-![Scout 累计统计的脱敏冻结截图](docs/assets/scout-dashboard.png)
+![Scout 看板：分析记录、任务状态和待验证线索](docs/assets/scout-dashboard.png)
 
 截图中的 4,513 条分析记录包括跟进和失败；33 条 REVIEW 是待验证线索。
 
@@ -51,14 +42,16 @@ Scout 负责持续调查，你的编程 Agent 负责实现。HTTP 后端支持 O
 
 ## 开始使用
 
-需要 Python 3.11+。从仓库根目录初始化一个独立队列，再打开本地工作台：
+需要 **Python 3.11+**。按[完整上手步骤](docs/quickstart.md)配置模型和扫描范围，启动第一轮调查。
+
+如果想先看看界面，可以从仓库根目录运行：
 
 ```text
 python scout.py --root runs/scout init
 python scout.py dashboard --root runs/scout
 ```
 
-这两步不调用模型。配置模型和扫描范围后，就可以开始持续调查。
+这两步只初始化队列、打开看板，不会启动扫描或调用模型。
 
 **[完整上手步骤 →](docs/quickstart.md)** · [模型与预算](docs/models.md) · [连接已有实例](docs/skill-control.md)
 
@@ -69,7 +62,5 @@ python scout.py dashboard --root runs/scout
 - [操作参考](skill/oss-contributor/references/scout.md)：命令、实例状态与兼容入口。
 
 ---
-
-运行服务使用审阅过的源码快照。凭据、队列与日志保留在私有运行目录。
 
 采用 [MIT 许可证](LICENSE)。[vLLM 测试样例](tests/fixtures/pinned-evidence-aliases-20261113.json)保留 [Apache-2.0 许可](LICENSES/Apache-2.0.txt)。
